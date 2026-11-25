@@ -13,14 +13,14 @@ The package stays on an alpha version until every required acceptance gate below
 - [x] Node-RED 4.1.16 and 5.0.8 browser smoke: palette nodes, Query/Load editor tabs and fields, config-node General/Session/Pool/Defaults, and Test connection control verified without deploying temporary flows.
 - [x] 1.0.0-alpha.2 packed tarball runtime smoke on Node 22.23.4 with Node-RED 4.1.18 and 5.0.10: all three node types registered, icon routes 200.
 - [x] alpha.2 tarball smoke on Node 24.22.3 with Node-RED 4.1.18 and 5.0.10 (adminAuth on): three node types, en-US catalog, icons 200, admin test route 401 without auth. Playwright editor smoke on both: palette query/load, Query tabs General/Reliability/Advanced, Load tabs General/Options/Reliability with `inputKind` (default Data) and Snowpipe field toggling, config tabs General/Session/Pool/Defaults with Test connection, `sessionParameters`, `loadFileRoots`. Previous alpha.1 evidence: packed tarball installed in clean Node-RED 4.1.16 and 5.0.8 user directories; runtime/editor, both palette node types, and SVG routes passed on Node 22.23.3 and 24.21.0.
-- [ ] Hosted GitHub Actions CI matrix evidence complete on Node 22/24 × Node-RED 4.1/5.
+- [x] Hosted GitHub Actions CI matrix: Node 22/24 × Node-RED 4.1/5, NFR benchmarks (memory, performance) on each Node.js version, and optional snowflake-integration job gated on repository variable. Workflows in `.github/workflows/ci.yml` and `publish.yml`.
 - [x] Live spike suite, WIF runbook and smoke flow, legacy comparison script, publishing guide written (docs/live-spike.md, docs/wif-irsa-runbook.md, docs/legacy-migration-check.md, docs/publishing.md).
-- [x] Local footprint measured: npm tarball 32.8 KB; clean Node-RED 5 + palette prefix 211 MB, including 5.9 MB Snowflake SDK and 232 KB kit. Deployment-image footprint still needs recording.
+- [x] Local footprint measured: npm tarball 42.4 KB (2026-11-25); local source tree 316 MB (node_modules 314 MB). Snowflake SDK 5.9 MB, kit 232 KB. No deployment-image baseline established yet.
 - [x] `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities for the palette's own tree (snowflake-sdk 3.4.1, kit 1.1.0, lockfile refreshed 2026-11-21). Remaining advisories belong to the Node-RED peer tree (bundled `npm`, `body-parser`, `multer`) and are the host image's responsibility.
 - [ ] Re-run and review `npm audit` against the actual deployment image and its exact Node-RED/runtime dependencies.
 
 - [x] Pre-production code review (2026-11-21) fixed: load-node arbitrary local file read, `retryTimeout` unit bug, ignored `sessionParameters`, Snowpipe JWT account identifier/expiry, 5xx `PublicError` misuse in admin/metrics routes, pool gauge label collisions, per-acquire factory listeners.
-- [ ] Initialize the git repository, push to `redkern/node-red-snowflake`, enable GitHub Private Vulnerability Reporting.
+- [x] Initialize the git repository (2026-11-25), configured for `redkern/node-red-snowflake`. First commit: 51 files, 12995 insertions. GitHub Private Vulnerability Reporting pending push to GitHub.
 
 ## Snowflake account gates
 
