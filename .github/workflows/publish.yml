@@ -1,0 +1,36 @@
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: ${{ vars.ENABLE_NPM_PUBLISH == 'true' && vars.SNOWFLAKE_RELEASE_GATES_PASSED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      # npm trusted publishing (OIDC) needs npm CLI 11.5.1 or newer; Node 22 ships npm 10.
+      - run: npm install -g npm@^11.5.1
+      - run: npm ci
+      - name: Verify release tag matches package version
+        run: |
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          test "${GITHUB_REF_NAME#v}" = "$PACKAGE_VERSION"
+      - run: npm run check:release
+      - name: Publish (prerelease versions go to the next dist-tag)
+        run: |
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          case "$PACKAGE_VERSION" in
+            *-*) npm publish --provenance --access public --tag next ;;
+            *) npm publish --provenance --access public ;;
+          esac

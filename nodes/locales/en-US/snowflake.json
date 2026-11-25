@@ -1,0 +1,27 @@
+{
+  "snowflake": {
+    "palette": {
+      "query": "query",
+      "load": "load"
+    },
+    "label": {
+      "config": "Snowflake",
+      "query": "Snowflake query",
+      "load": "Snowflake load"
+    },
+    "status": {
+      "ready": "ready",
+      "starting": "starting",
+      "waitingPool": "waiting pool",
+      "running": "running",
+      "truncated": "truncated"
+    },
+    "error": {
+      "sqlRequired": "SQL is required",
+      "multipleStatements": "Only one SQL statement is allowed",
+      "configMissing": "Snowflake config node is missing",
+      "loadTooLarge": "Compressed file exceeds maxLoadBytes",
+      "loadFileNotAllowed": "Load file is outside the allowed load file directories"
+    }
+  }
+}

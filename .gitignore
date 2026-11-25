@@ -1,0 +1,11 @@
+node_modules/
+*.tgz
+.npm/
+coverage/
+.env
+.env.*
+*.p8
+*.pem
+.DS_Store
+spike-report.json
+snowflake.log

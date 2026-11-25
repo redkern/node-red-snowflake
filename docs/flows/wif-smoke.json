@@ -1,0 +1,18 @@
+[
+  { "id": "wif-tab", "type": "tab", "label": "redkern snowflake WIF smoke" },
+  {
+    "id": "wif-config", "type": "redkern-snowflake-config", "name": "wif-smoke",
+    "account": "${SNOWFLAKE_ACCOUNT}", "username": "${SNOWFLAKE_WIF_USER}",
+    "authMethod": "workloadIdentity", "workloadIdentityProvider": "AWS", "workloadIdentityAwsUseOutboundToken": false,
+    "role": "${SNOWFLAKE_ROLE}", "warehouse": "${SNOWFLAKE_WAREHOUSE}", "database": "", "schema": "",
+    "queryTag": "redkern-wif-smoke", "max": 2, "min": 0
+  },
+  { "id": "wif-inject", "type": "inject", "z": "wif-tab", "name": "run", "once": true, "onceDelay": "5", "repeat": "", "x": 130, "y": 80, "wires": [["wif-query"]] },
+  {
+    "id": "wif-query", "type": "redkern-snowflake-query", "z": "wif-tab", "name": "whoami", "snowflakeConfig": "wif-config",
+    "sql": "SELECT CURRENT_USER() AS U, CURRENT_ROLE() AS R, CURRENT_ACCOUNT() AS A, CURRENT_CLIENT() AS CLIENT",
+    "errorMode": "output", "x": 320, "y": 80, "wires": [["wif-ok"], ["wif-err"]]
+  },
+  { "id": "wif-ok", "type": "debug", "z": "wif-tab", "name": "WIF OK", "active": true, "tosidebar": true, "console": true, "complete": "true", "x": 520, "y": 60, "wires": [] },
+  { "id": "wif-err", "type": "debug", "z": "wif-tab", "name": "WIF ERROR", "active": true, "tosidebar": true, "console": true, "complete": "true", "x": 530, "y": 110, "wires": [] }
+]

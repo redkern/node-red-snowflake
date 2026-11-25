@@ -1,0 +1,62 @@
+{
+  "name": "@redkern/node-red-snowflake",
+  "version": "1.0.0-alpha.2",
+  "description": "Snowflake connection, query, and load nodes for Node-RED",
+  "license": "Apache-2.0",
+  "author": "Yehor Roshcha <support@redkern.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/redkern/node-red-snowflake.git"
+  },
+  "homepage": "https://github.com/redkern/node-red-snowflake#readme",
+  "bugs": {
+    "url": "https://github.com/redkern/node-red-snowflake/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "node-red",
+    "node-red-contrib",
+    "snowflake"
+  ],
+  "files": [
+    "index.js",
+    "nodes/",
+    "lib/",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE",
+    "docs/spec.md",
+    "docs/release-checklist.md"
+  ],
+  "scripts": {
+    "test": "node --unhandled-rejections=strict --test",
+    "test:memory": "node scripts/run-memory-benchmark.js",
+    "test:performance": "node scripts/run-performance-benchmark.js",
+    "test:integration": "node --unhandled-rejections=strict --test --test-force-exit --test-concurrency=1 test/integration/*.test.js",
+    "test:spike": "node --env-file-if-exists=.env.spike --unhandled-rejections=strict --test --test-force-exit --test-concurrency=1 test/integration/spike.test.js",
+    "check:release": "npm test && npm run test:memory && npm run test:performance && npm run check-req-ids && npm run check-editor && npm run check-pack",
+    "check-pack": "npm pack --dry-run",
+    "check-req-ids": "node scripts/check-req-ids.js",
+    "check-editor": "node scripts/check-editor.js",
+    "prepublishOnly": "npm run check:release"
+  },
+  "dependencies": {
+    "@redkern/node-red-kit": "1.1.0",
+    "snowflake-sdk": "3.4.1"
+  },
+  "peerDependencies": {
+    "node-red": ">=4.1.0 <6.0.0"
+  },
+  "node-red": {
+    "version": ">=4.1.0",
+    "nodes": {
+      "redkern-snowflake": "nodes/snowflake.js"
+    }
+  }
+}

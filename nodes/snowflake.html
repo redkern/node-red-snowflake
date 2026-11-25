@@ -1,0 +1,338 @@
+<script type="text/html" data-template-name="redkern-snowflake-config">
+    <div class="form-row"><ul id="node-config-snowflake-tabs"></ul></div>
+    <div id="node-config-snowflake-panels">
+    <div id="snowflake-tab-general">
+    <div class="form-row"><label for="node-config-input-account">Account</label><input type="text" id="node-config-input-account"></div>
+    <div class="form-row"><label for="node-config-input-username">User</label><input type="text" id="node-config-input-username"></div>
+    <div class="form-row"><label for="node-config-input-authMethod">Authentication</label><select id="node-config-input-authMethod"><option value="keypair">Key pair (SNOWFLAKE_JWT)</option><option value="workloadIdentity">Workload Identity</option></select></div>
+    <div class="form-row snowflake-wif-row"><label for="node-config-input-workloadIdentityProvider">WIF provider</label><select id="node-config-input-workloadIdentityProvider"><option value="AWS">AWS (EKS IRSA / EC2 role)</option><option value="AZURE">Azure managed identity</option><option value="GCP">GCP service account</option></select></div>
+    <div class="form-row snowflake-wif-row snowflake-wif-aws-row"><label for="node-config-input-workloadIdentityAwsUseOutboundToken">AWS outbound JWT</label><input type="checkbox" id="node-config-input-workloadIdentityAwsUseOutboundToken" style="display:inline-block;width:auto;"> <span>Use STS GetWebIdentityToken (user needs ISSUER)</span></div>
+    <div class="form-row snowflake-keypair-row"><label for="node-config-input-keySource">Key source</label><select id="node-config-input-keySource"><option value="credentials">Node credentials</option><option value="file">Mounted file</option><option value="env">Environment variable</option></select></div>
+    <div class="form-row snowflake-keypair-row"><label for="node-config-input-privateKey">Private key</label><textarea id="node-config-input-privateKey" rows="5" autocomplete="new-password"></textarea></div>
+    <div class="form-row snowflake-keypair-row"><label for="node-config-input-passphrase">Passphrase</label><input type="password" id="node-config-input-passphrase" autocomplete="new-password"></div>
+    <div class="form-row snowflake-keypair-row snowflake-file-row"><label for="node-config-input-privateKeyPath">Key file path</label><input type="text" id="node-config-input-privateKeyPath"></div>
+    <div class="form-row snowflake-keypair-row snowflake-env-row"><label for="node-config-input-privateKeyEnv">Key environment variable</label><input type="text" id="node-config-input-privateKeyEnv"></div>
+    <div class="form-row"><label>Fingerprint</label><span id="node-config-snowflake-fingerprint">Available after deploy</span></div>
+    <div class="form-row"><label></label><button type="button" class="editor-button" id="node-config-snowflake-test">Test connection</button><span id="node-config-snowflake-test-result"></span></div>
+    </div>
+    <div id="snowflake-tab-session" style="display:none">
+    <div class="form-row"><label for="node-config-input-role">Role</label><input type="text" id="node-config-input-role"></div>
+    <div class="form-row"><label for="node-config-input-warehouse">Warehouse</label><input type="text" id="node-config-input-warehouse"></div>
+    <div class="form-row"><label for="node-config-input-database">Database</label><input type="text" id="node-config-input-database"></div>
+    <div class="form-row"><label for="node-config-input-schema">Schema</label><input type="text" id="node-config-input-schema"></div>
+    <div class="form-row"><label for="node-config-input-queryTag">Query tag</label><input type="text" id="node-config-input-queryTag"></div>
+    <div class="form-row"><label for="node-config-input-sessionParameters">Session parameters</label><textarea id="node-config-input-sessionParameters" rows="3"></textarea></div>
+    </div>
+    <div id="snowflake-tab-pool" style="display:none">
+    <div class="form-row"><label for="node-config-input-max">Pool max</label><input type="number" id="node-config-input-max" min="1" max="100"></div>
+    <div class="form-row"><label for="node-config-input-min">Pool min</label><input type="number" id="node-config-input-min" min="0" max="100"></div>
+    <div class="form-row"><label for="node-config-input-acquireTimeoutMs">Acquire timeout (ms)</label><input type="number" id="node-config-input-acquireTimeoutMs"></div>
+    <div class="form-row"><label for="node-config-input-idleTimeoutMs">Idle timeout (ms)</label><input type="number" id="node-config-input-idleTimeoutMs"></div>
+    <div class="form-row"><label for="node-config-input-evictionRunIntervalMs">Eviction interval (ms)</label><input type="number" id="node-config-input-evictionRunIntervalMs"></div>
+    </div>
+    <div id="snowflake-tab-defaults" style="display:none">
+    <div class="form-row"><label for="node-config-input-startQueueTimeoutMs">Startup queue (ms)</label><input type="number" id="node-config-input-startQueueTimeoutMs"></div>
+    <div class="form-row"><label for="node-config-input-closeCancelMs">Close cancel budget (ms)</label><input type="number" id="node-config-input-closeCancelMs"></div>
+    <div class="form-row"><label for="node-config-input-closeDrainMs">Close drain budget (ms)</label><input type="number" id="node-config-input-closeDrainMs"></div>
+    <div class="form-row"><label></label><span id="node-config-snowflake-close-warning" role="alert"></span></div>
+    <div class="form-row"><label for="node-config-input-loginTimeoutS">Login timeout (s)</label><input type="number" id="node-config-input-loginTimeoutS"></div>
+    <div class="form-row"><label for="node-config-input-statementTimeoutS">Statement timeout (s)</label><input type="number" id="node-config-input-statementTimeoutS"></div>
+    <div class="form-row"><label for="node-config-input-cancelGraceS">Cancel grace (s)</label><input type="number" id="node-config-input-cancelGraceS"></div>
+    <div class="form-row"><label for="node-config-input-maxRows">Default max rows</label><input type="number" id="node-config-input-maxRows"></div>
+    <div class="form-row"><label for="node-config-input-failOnTruncate">Fail on truncation</label><input type="checkbox" id="node-config-input-failOnTruncate" style="display:inline-block;width:auto;"></div>
+    <div class="form-row"><label for="node-config-input-retries">Default retries</label><input type="number" id="node-config-input-retries"></div>
+    <div class="form-row"><label for="node-config-input-bigNumbersAs">Big numbers</label><select id="node-config-input-bigNumbersAs"><option value="string">String</option><option value="number">Number</option></select></div>
+    <div class="form-row"><label for="node-config-input-chunkSize">Chunk size</label><input type="number" id="node-config-input-chunkSize"></div>
+    <div class="form-row"><label for="node-config-input-arrayBindingThreshold">Array bind threshold</label><input type="number" id="node-config-input-arrayBindingThreshold"></div>
+    <div class="form-row"><label for="node-config-input-maxBatchRows">Max batch rows</label><input type="number" id="node-config-input-maxBatchRows"></div>
+    <div class="form-row"><label for="node-config-input-allowStageBinding">Allow stage binding</label><input type="checkbox" id="node-config-input-allowStageBinding" style="display:inline-block;width:auto;"></div>
+    <div class="form-row"><label for="node-config-input-loadMode">Load mode</label><select id="node-config-input-loadMode"><option value="copy">PUT + COPY</option><option value="snowpipe">Snowpipe REST</option></select></div>
+    <div class="form-row"><label for="node-config-input-loadFormat">Load format</label><select id="node-config-input-loadFormat"><option value="ndjson">NDJSON</option><option value="csv">CSV</option></select></div>
+    <div class="form-row"><label for="node-config-input-fileFormat">Load file format</label><input type="text" id="node-config-input-fileFormat"></div>
+    <div class="form-row"><label for="node-config-input-onError">Load on error</label><select id="node-config-input-onError"><option value="abort_statement">Abort statement</option><option value="continue">Continue</option><option value="skip_file">Skip file</option></select></div>
+    <div class="form-row"><label for="node-config-input-purge">Purge after COPY</label><input type="checkbox" id="node-config-input-purge" style="display:inline-block;width:auto;"></div>
+    <div class="form-row"><label for="node-config-input-waitForLoad">Wait for Snowpipe</label><input type="checkbox" id="node-config-input-waitForLoad" style="display:inline-block;width:auto;"></div>
+    <div class="form-row"><label for="node-config-input-loadTimeoutS">Load timeout (s)</label><input type="number" id="node-config-input-loadTimeoutS"></div>
+    <div class="form-row"><label for="node-config-input-loadPollIntervalMs">Snowpipe poll (ms)</label><input type="number" id="node-config-input-loadPollIntervalMs"></div>
+    <div class="form-row"><label for="node-config-input-maxLoadBytes">Max load bytes</label><input type="number" id="node-config-input-maxLoadBytes"></div>
+    <div class="form-row"><label for="node-config-input-tmpDir">Temporary directory</label><input type="text" id="node-config-input-tmpDir"></div>
+    <div class="form-row"><label for="node-config-input-loadFileRoots">Allowed file dirs</label><textarea id="node-config-input-loadFileRoots" rows="2" placeholder="/data/exports (one absolute path per line; empty disables file input)"></textarea></div>
+    </div>
+    </div>
+</script>
+
+<script type="text/html" data-template-name="redkern-snowflake-query">
+    <div class="form-row"><ul id="node-query-snowflake-tabs"></ul></div>
+    <div id="node-query-snowflake-panels">
+    <div id="snowflake-query-general">
+    <div class="form-row"><label for="node-input-snowflakeConfig">Snowflake config</label><input type="text" id="node-input-snowflakeConfig"></div>
+    <div class="form-row"><label for="node-input-sql">SQL</label><textarea id="node-input-sql" rows="8" style="width:70%;"></textarea></div>
+    <div class="form-row"><label for="node-input-binds">Binds</label><input type="text" id="node-input-binds" style="width:70%;"><input type="hidden" id="node-input-bindsType"></div>
+    <div class="form-row"><label for="node-input-allowMsgSql">Dynamic SQL</label><input type="checkbox" id="node-input-allowMsgSql" style="display:inline-block;width:auto;"><span>Allow msg.sqlText</span></div>
+    </div>
+    <div id="snowflake-query-reliability" style="display:none">
+    <div class="form-row"><label for="node-input-statementTimeoutS">Statement timeout (s)</label><input type="number" id="node-input-statementTimeoutS" min="1"></div>
+    <div class="form-row"><label for="node-input-retries">Retries</label><input type="number" id="node-input-retries" min="0" max="10"></div>
+    <div class="form-row"><label for="node-input-errorMode">Error mode</label><select id="node-input-errorMode"><option value="output">Error output</option><option value="catch">Catch node</option><option value="legacy">Legacy catch + output</option></select></div>
+    </div>
+    <div id="snowflake-query-advanced" style="display:none">
+    <div class="form-row"><label for="node-input-legacyMsgFields">Legacy fields</label><input type="checkbox" id="node-input-legacyMsgFields" style="display:inline-block;width:auto;"><span>Preserve msg.payload; write msg.results and snoflake fields</span></div>
+    <div class="form-row"><label for="node-input-maxRows">Max rows</label><input type="number" id="node-input-maxRows" min="1"></div>
+    <div class="form-row"><label for="node-input-resultMode">Result mode</label><select id="node-input-resultMode"><option value="array">One array</option><option value="chunks">Chunks</option></select></div>
+    <div class="form-row"><label for="node-input-chunkSize">Chunk size</label><input type="number" id="node-input-chunkSize" min="1"></div>
+    <div class="form-row"><label for="node-input-bigNumbersAs">Big numbers</label><select id="node-input-bigNumbersAs"><option value="">Config default</option><option value="string">String</option><option value="number">Number</option></select></div>
+    <div class="form-row"><label for="node-input-failOnTruncate">Truncation</label><select id="node-input-failOnTruncate"><option value="">Config default</option><option value="true">Fail on truncation</option><option value="false">Return truncated rows</option></select></div>
+    <div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div>
+    </div>
+    </div>
+</script>
+
+<script type="text/html" data-template-name="redkern-snowflake-load">
+    <div class="form-row"><ul id="node-load-snowflake-tabs"></ul></div>
+    <div id="node-load-snowflake-panels">
+    <div id="snowflake-load-general">
+    <div class="form-row"><label for="node-input-snowflakeConfig">Snowflake config</label><input type="text" id="node-input-snowflakeConfig"></div>
+    <div class="form-row"><label for="node-input-payload">Input</label><input type="text" id="node-input-payload" style="width:70%;"><input type="hidden" id="node-input-payloadType"></div>
+    <div class="form-row"><label for="node-input-inputKind">Input is</label><select id="node-input-inputKind"><option value="data">Data (array, string, Buffer)</option><option value="file">Absolute file path (allowed dirs only)</option></select></div>
+    <div class="form-row"><label for="node-input-format">File format</label><select id="node-input-format"><option value="">Config default</option><option value="ndjson">NDJSON</option><option value="csv">CSV</option></select></div>
+    <div class="form-row"><label for="node-input-stage">Stage</label><input type="text" id="node-input-stage"></div>
+    <div class="form-row"><label for="node-input-mode">Load mode</label><select id="node-input-mode"><option value="">Config default</option><option value="copy">PUT + COPY INTO</option><option value="snowpipe">Snowpipe REST</option></select></div>
+    <div class="form-row" id="snowflake-load-table-row"><label for="node-input-table">Target table</label><input type="text" id="node-input-table"></div>
+    <div class="form-row" id="snowflake-load-pipe-row"><label for="node-input-pipe">Pipe</label><input type="text" id="node-input-pipe"></div>
+    <div class="form-row"><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div>
+    </div>
+    <div id="snowflake-load-options" style="display:none">
+    <div class="form-row"><label for="node-input-fileFormat">File format object</label><input type="text" id="node-input-fileFormat"></div>
+    <div class="form-row"><label for="node-input-onError">On error</label><select id="node-input-onError"><option value="">Config default</option><option value="abort_statement">Abort statement</option><option value="continue">Continue</option><option value="skip_file">Skip file</option></select></div>
+    <div class="form-row"><label for="node-input-purge">Purge after COPY</label><select id="node-input-purge"><option value="">Config default</option><option value="true">Yes</option><option value="false">No</option></select></div>
+    <div class="form-row"><label for="node-input-waitForLoad">Wait for Snowpipe</label><select id="node-input-waitForLoad"><option value="">Config default</option><option value="true">Yes</option><option value="false">No</option></select></div>
+    <div class="form-row"><label for="node-input-loadTimeoutS">Load timeout (s)</label><input type="number" id="node-input-loadTimeoutS" min="1"></div>
+    <div class="form-row"><label for="node-input-maxLoadBytes">Max compressed bytes</label><input type="number" id="node-input-maxLoadBytes" min="1"></div>
+    </div>
+    <div id="snowflake-load-reliability" style="display:none">
+    <div class="form-row"><label for="node-input-statementTimeoutS">Statement timeout (s)</label><input type="number" id="node-input-statementTimeoutS" min="1"></div>
+    <div class="form-row"><label for="node-input-retries">Retries</label><input type="number" id="node-input-retries" min="0" max="10"></div>
+    <div class="form-row"><label for="node-input-errorMode">Error mode</label><select id="node-input-errorMode"><option value="output">Error output</option><option value="catch">Catch node</option></select></div>
+    </div>
+    </div>
+</script>
+
+<script type="text/javascript">
+(function() {
+    function updateAuthFields() {
+        var auth = $('#node-config-input-authMethod').val();
+        var source = $('#node-config-input-keySource').val();
+        $('.snowflake-keypair-row').toggle(auth === 'keypair');
+        $('.snowflake-wif-row').toggle(auth === 'workloadIdentity');
+        $('.snowflake-wif-aws-row').toggle(auth === 'workloadIdentity' && $('#node-config-input-workloadIdentityProvider').val() === 'AWS');
+        $('.snowflake-file-row').toggle(auth === 'keypair' && source === 'file');
+        $('.snowflake-env-row').toggle(auth === 'keypair' && source === 'env');
+    }
+
+    RED.nodes.registerType('redkern-snowflake-config', {
+        category: 'config',
+        defaults: {
+            account: { value: '', required: true }, username: { value: '', required: true },
+            authMethod: { value: 'keypair' }, workloadIdentityProvider: { value: 'AWS' }, workloadIdentityAwsUseOutboundToken: { value: false }, keySource: { value: 'credentials' }, privateKeyPath: { value: '' }, privateKeyEnv: { value: '' },
+            role: { value: '' }, warehouse: { value: '' }, database: { value: '' }, schema: { value: '' }, queryTag: { value: '' },
+            sessionParameters: { value: '{}' }, max: { value: 4 }, min: { value: 0 }, acquireTimeoutMs: { value: 30000 },
+            idleTimeoutMs: { value: 60000 }, evictionRunIntervalMs: { value: 30000 }, startQueueTimeoutMs: { value: 30000 },
+            closeCancelMs: { value: 5000 }, closeDrainMs: { value: 5000 }, loginTimeoutS: { value: 30 }, statementTimeoutS: { value: 300 }, cancelGraceS: { value: 10 },
+            maxRows: { value: 10000 }, failOnTruncate: { value: false }, retries: { value: 2 }, bigNumbersAs: { value: 'string' }, chunkSize: { value: 1000 },
+            arrayBindingThreshold: { value: 100000 }, maxBatchRows: { value: 10000 }, allowStageBinding: { value: false },
+            loadMode: { value: 'copy' }, loadFormat: { value: 'ndjson' }, fileFormat: { value: '' },
+            onError: { value: 'abort_statement' }, purge: { value: false }, waitForLoad: { value: false },
+            loadTimeoutS: { value: 300 }, loadPollIntervalMs: { value: 5000 }, maxLoadBytes: { value: 262144000 }, tmpDir: { value: '' }, loadFileRoots: { value: '' }
+        },
+        credentials: { privateKey: { type: 'password' }, passphrase: { type: 'password' } },
+        label: function() { return this.username && this.account ? this.username + '@' + this.account : this._('snowflake.label.config'); },
+        oneditprepare: function() {
+            var configId = this.id;
+            var tabs = RED.tabs.create({
+                id: 'node-config-snowflake-tabs',
+                onchange: function(tab) {
+                    $('#node-config-snowflake-panels').children().hide();
+                    $('#' + tab.id).show();
+                }
+            });
+            tabs.addTab({ id: 'snowflake-tab-general', label: 'General' });
+            tabs.addTab({ id: 'snowflake-tab-session', label: 'Session' });
+            tabs.addTab({ id: 'snowflake-tab-pool', label: 'Pool' });
+            tabs.addTab({ id: 'snowflake-tab-defaults', label: 'Defaults' });
+            $('#node-config-input-authMethod, #node-config-input-keySource, #node-config-input-workloadIdentityProvider').on('change', updateAuthFields);
+            function updateCloseBudgetWarning() {
+                var cancelMs = Number($('#node-config-input-closeCancelMs').val()) || 5000;
+                var drainMs = Number($('#node-config-input-closeDrainMs').val()) || 5000;
+                var nodeCloseTimeout = Number(RED.settings.nodeCloseTimeout) || 15000;
+                var total = cancelMs + drainMs;
+                var warning = total > nodeCloseTimeout
+                    ? 'Close budgets total ' + total + ' ms, above Node-RED nodeCloseTimeout (' + nodeCloseTimeout + ' ms).'
+                    : '';
+                $('#node-config-snowflake-close-warning').text(warning);
+            }
+            $('#node-config-input-closeCancelMs, #node-config-input-closeDrainMs').on('input change', updateCloseBudgetWarning);
+            updateCloseBudgetWarning();
+            $('#node-config-snowflake-test').on('click', function() {
+                var button = $(this);
+                button.prop('disabled', true);
+                $('#node-config-snowflake-test-result').text('Testing...');
+                $.ajax({
+                    url: '/redkern/snowflake/test',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ configId: configId })
+                }).done(function(result) {
+                    $('#node-config-snowflake-test-result').text(result.user + ' / ' + result.role + ' / ' + result.warehouse);
+                    $('#node-config-snowflake-fingerprint').text(result.fingerprint || 'Workload Identity');
+                }).fail(function(xhr) {
+                    var message = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Connection test failed';
+                    $('#node-config-snowflake-test-result').text(message);
+                }).always(function() { button.prop('disabled', false); });
+            });
+            updateAuthFields();
+        }
+    });
+
+    RED.nodes.registerType('redkern-snowflake-query', {
+        category: 'redkern snowflake', color: '#A9D4F0', icon: 'redkern-snowflake-query.svg',
+        defaults: {
+            name: { value: '' }, snowflakeConfig: { value: '', type: 'redkern-snowflake-config', required: true },
+            sql: { value: '' }, bindsType: { value: 'msg' }, binds: { value: 'binds' }, allowMsgSql: { value: false },
+            legacyMsgFields: { value: false }, errorMode: { value: 'output' }, statementTimeoutS: { value: '' },
+            retries: { value: '' }, maxRows: { value: '' }, resultMode: { value: 'array' }, chunkSize: { value: '' },
+            bigNumbersAs: { value: '' }, failOnTruncate: { value: '' }
+        },
+        inputs: 1, outputs: 2, outputLabels: ['result', 'error'], paletteLabel: function() { return this._('snowflake.palette.query'); },
+        label: function() {
+            if (this.name) return this.name;
+            var sql = (this.sql || (this.allowMsgSql ? 'msg.sqlText' : '')).trim();
+            return sql ? sql.replace(/\s+/g, ' ').slice(0, 28) : this._('snowflake.label.query');
+        },
+        oneditprepare: function() {
+            var node = this;
+            function applyQueryDefaults() {
+                var configNode = RED.nodes.node($('#node-input-snowflakeConfig').val());
+                var fields = ['statementTimeoutS', 'retries', 'maxRows', 'chunkSize', 'bigNumbersAs', 'failOnTruncate'];
+                fields.forEach(function(field) {
+                    var input = $('#node-input-' + field);
+                    var value = configNode && configNode[field];
+                    input.attr('placeholder', value === undefined || value === null || value === '' ? '' : String(value));
+                    input.attr('title', value === undefined || value === null || value === '' ? '' : 'Config default: ' + value);
+                });
+                if (node.legacyMsgFields) {
+                    $('#node-input-maxRows').attr('placeholder', 'Unlimited (legacy profile)');
+                    $('#node-input-bigNumbersAs').attr('title', 'Legacy profile preserves Snowflake SDK result types');
+                }
+                var bigNumbers = configNode && configNode.bigNumbersAs;
+                $('#node-input-bigNumbersAs option[value=""]').text(bigNumbers ? 'Config default (' + bigNumbers + ')' : 'Config default');
+                var failOnTruncate = configNode && configNode.failOnTruncate;
+                $('#node-input-failOnTruncate option[value=""]').text(failOnTruncate === undefined ? 'Config default' : 'Config default (' + failOnTruncate + ')');
+            }
+            function applyQueryCompatibility() {
+                var chunks = $('#node-input-resultMode').val() === 'chunks';
+                var legacy = $('#node-input-legacyMsgFields').prop('checked');
+                var errorMode = $('#node-input-errorMode').val();
+                $('#node-input-errorMode option[value="legacy"]').prop('disabled', chunks);
+                $('#node-input-resultMode option[value="chunks"]').prop('disabled', legacy || errorMode === 'legacy');
+                if ((legacy || errorMode === 'legacy') && chunks) {
+                    $('#node-input-resultMode').val('array');
+                    RED.notify('Chunk mode cannot be combined with legacy settings', 'warning');
+                }
+            }
+            var tabs = RED.tabs.create({
+                id: 'node-query-snowflake-tabs',
+                onchange: function(tab) {
+                    $('#node-query-snowflake-panels').children().hide();
+                    $('#' + tab.id).show();
+                }
+            });
+            tabs.addTab({ id: 'snowflake-query-general', label: 'General' });
+            tabs.addTab({ id: 'snowflake-query-reliability', label: 'Reliability' });
+            tabs.addTab({ id: 'snowflake-query-advanced', label: 'Advanced' });
+            $('#node-input-binds').typedInput({ default: 'msg', typeField: '#node-input-bindsType', types: ['msg', 'flow', 'global', 'env', 'json'] });
+            $('#node-input-snowflakeConfig').on('change', applyQueryDefaults);
+            $('#node-input-resultMode, #node-input-legacyMsgFields, #node-input-errorMode').on('change', applyQueryCompatibility);
+            $('#node-input-errorMode').on('change', function() {
+                if ($(this).val() === 'legacy' && !$('#node-input-legacyMsgFields').prop('checked')) {
+                    RED.notify('Legacy error mode is intended for migrated function nodes', 'warning');
+                }
+            });
+            applyQueryDefaults();
+            applyQueryCompatibility();
+        },
+        oneditsave: function() { this.outputs = $('#node-input-errorMode').val() === 'output' ? 2 : 1; }
+    });
+
+    RED.nodes.registerType('redkern-snowflake-load', {
+        category: 'redkern snowflake', color: '#A9D4F0', icon: 'redkern-snowflake-load.svg',
+        defaults: {
+            name: { value: '' }, snowflakeConfig: { value: '', type: 'redkern-snowflake-config', required: true },
+            inputKind: { value: 'data' }, payloadType: { value: 'msg' }, payload: { value: 'payload' }, format: { value: '' },
+            stage: { value: '', required: true }, mode: { value: '' }, table: { value: '' }, pipe: { value: '' },
+            fileFormat: { value: '' }, onError: { value: '' }, purge: { value: '' },
+            waitForLoad: { value: '' }, loadTimeoutS: { value: '' }, maxLoadBytes: { value: '' },
+            statementTimeoutS: { value: '' }, retries: { value: '' }, errorMode: { value: 'output' }
+        },
+        inputs: 1, outputs: 2, outputLabels: ['result', 'error'], paletteLabel: function() { return this._('snowflake.palette.load'); },
+        label: function() {
+            if (this.name) return this.name;
+            var target = this.mode === 'snowpipe' ? this.pipe : this.table;
+            return (this.mode || 'copy') + ' -> ' + (target || 'Snowflake');
+        },
+        oneditprepare: function() {
+            function updateLoadModeFields() {
+                var configNode = RED.nodes.node($('#node-input-snowflakeConfig').val());
+                var selectedMode = $('#node-input-mode').val();
+                var mode = selectedMode || (configNode && configNode.loadMode) || 'copy';
+                var pipeMode = mode === 'snowpipe';
+                $('#snowflake-load-table-row').toggle(!pipeMode);
+                $('#snowflake-load-pipe-row').toggle(pipeMode);
+            }
+            function applyLoadDefaults() {
+                var configNode = RED.nodes.node($('#node-input-snowflakeConfig').val());
+                var fields = ['fileFormat', 'onError', 'loadTimeoutS', 'maxLoadBytes', 'statementTimeoutS', 'retries', 'purge', 'waitForLoad'];
+                fields.forEach(function(field) {
+                    var input = $('#node-input-' + field);
+                    var value = configNode && configNode[field];
+                    input.attr('placeholder', value === undefined || value === null || value === '' ? '' : String(value));
+                    input.attr('title', value === undefined || value === null || value === '' ? '' : 'Config default: ' + value);
+                });
+                var mode = $('#node-input-mode');
+                mode.attr('title', configNode && configNode.loadMode ? 'Config default: ' + configNode.loadMode : '');
+                $('#node-input-format').attr('title', configNode && configNode.loadFormat ? 'Config default: ' + configNode.loadFormat : '');
+                $('#node-input-mode option[value=""]').text(configNode && configNode.loadMode ? 'Config default (' + configNode.loadMode + ')' : 'Config default');
+                $('#node-input-format option[value=""]').text(configNode && configNode.loadFormat ? 'Config default (' + configNode.loadFormat + ')' : 'Config default');
+                ['onError', 'purge', 'waitForLoad'].forEach(function(field) {
+                    var value = configNode && configNode[field];
+                    var input = $('#node-input-' + field);
+                    input.attr('title', value === undefined || value === null || value === '' ? 'Config default' : 'Config default: ' + value);
+                    input.find('option[value=""]').text(value === undefined || value === null || value === '' ? 'Config default' : 'Config default (' + value + ')');
+                });
+                updateLoadModeFields();
+            }
+            var tabs = RED.tabs.create({
+                id: 'node-load-snowflake-tabs',
+                onchange: function(tab) {
+                    $('#node-load-snowflake-panels').children().hide();
+                    $('#' + tab.id).show();
+                }
+            });
+            tabs.addTab({ id: 'snowflake-load-general', label: 'General' });
+            tabs.addTab({ id: 'snowflake-load-options', label: 'Options' });
+            tabs.addTab({ id: 'snowflake-load-reliability', label: 'Reliability' });
+            $('#node-input-payload').typedInput({ default: 'msg', typeField: '#node-input-payloadType', types: ['msg', 'flow', 'global', 'env', 'json'] });
+            // Nodes saved before alpha.2 have no inputKind; show the runtime default (data).
+            if (!$('#node-input-inputKind').val()) $('#node-input-inputKind').val('data');
+            $('#node-input-snowflakeConfig').on('change', applyLoadDefaults);
+            $('#node-input-mode').on('change', updateLoadModeFields);
+            updateLoadModeFields();
+            applyLoadDefaults();
+        },
+        oneditsave: function() {
+            this.purge = $('#node-input-purge').val();
+            this.waitForLoad = $('#node-input-waitForLoad').val();
+            this.outputs = $('#node-input-errorMode').val() === 'output' ? 2 : 1;
+        }
+    });
+})();
+</script>

@@ -1,0 +1,39 @@
+<script type="text/x-red" data-help-name="redkern-snowflake-config">
+    <p>Creates and owns a shared Snowflake connection pool for query and load nodes.</p>
+    <h3>Authentication</h3>
+    <p>Use RSA key-pair authentication or Workload Identity. Password authentication is not supported.</p>
+    <h3>Lifecycle</h3>
+    <p>The config node validates its connection at startup, serves shared defaults, and cancels active statements before closing the pool.</p>
+</script>
+
+<script type="text/x-red" data-help-name="redkern-snowflake-query">
+    <p>Executes one parameterized Snowflake statement and streams the result.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">any</span></dt>
+        <dd>Input message is preserved. Query results replace payload unless legacy message fields are enabled.</dd>
+        <dt>binds <span class="property-type">array</span></dt>
+        <dd>Values bound to SQL placeholders. Array-of-arrays is supported for INSERT batch binding.</dd>
+        <dt>sqlText <span class="property-type">string</span></dt>
+        <dd>Used only when allowMsgSql is enabled.</dd>
+    </dl>
+    <h3>Outputs</h3>
+    <p>Result rows are sent to the first output. In output error mode, errors are sent to the second output.</p>
+    <h3>Legacy mode</h3>
+    <p>Legacy message fields preserve msg.payload and the Snowflake SDK row types. Legacy mode does not cap row count, so use it only for compatible flows and limit SQL results to avoid excessive memory use.</p>
+    <h3>Chunks</h3>
+    <p>Chunk mode streams bounded batches before the query finishes. It cannot be combined with legacy message or error modes.</p>
+</script>
+
+<script type="text/x-red" data-help-name="redkern-snowflake-load">
+    <p>Compresses data to a temporary file, stages it, and loads it with COPY INTO or Snowpipe REST.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">array | string | Buffer | path</span></dt>
+        <dd>Rows or file contents to load. Arrays are serialized as CSV or NDJSON. Strings are always treated as data unless "Input is" is set to file path.</dd>
+    </dl>
+    <h3>File input</h3>
+    <p>File path input is disabled by default. Set "Input is" to file path and list allowed absolute directories on the config node. Paths are resolved through symlinks and rejected when they leave those directories.</p>
+    <h3>Outputs</h3>
+    <p>Load details are written to msg.redkern.snowflake.load. In output error mode, errors are sent to the second output.</p>
+</script>

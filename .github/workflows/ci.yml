@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        node-red: ['4.1', '5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false "node-red@${{ matrix.node-red }}"
+      - run: npm test
+      - run: npm run check-req-ids
+      - run: npm run check-editor
+      - run: npm run check-pack
+
+  nfr-memory:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:memory
+      - run: npm run test:performance
+
+  snowflake-integration:
+    if: ${{ vars.SNOWFLAKE_INTEGRATION_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify integration secrets
+        env:
+          ACCOUNT: ${{ secrets.SNOWFLAKE_TEST_ACCOUNT }}
+          USER: ${{ secrets.SNOWFLAKE_TEST_USER }}
+          PRIVATE_KEY: ${{ secrets.SNOWFLAKE_TEST_PRIVATE_KEY }}
+          WAREHOUSE: ${{ secrets.SNOWFLAKE_TEST_WAREHOUSE }}
+        run: test -n "$ACCOUNT" && test -n "$USER" && test -n "$PRIVATE_KEY" && test -n "$WAREHOUSE"
+      - run: npm run test:integration
+        env:
+          SNOWFLAKE_TEST_ACCOUNT: ${{ secrets.SNOWFLAKE_TEST_ACCOUNT }}
+          SNOWFLAKE_TEST_USER: ${{ secrets.SNOWFLAKE_TEST_USER }}
+          SNOWFLAKE_TEST_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_TEST_PRIVATE_KEY }}
+          SNOWFLAKE_TEST_WAREHOUSE: ${{ secrets.SNOWFLAKE_TEST_WAREHOUSE }}
+          SNOWFLAKE_TEST_DATABASE: ${{ secrets.SNOWFLAKE_TEST_DATABASE }}
+          SNOWFLAKE_TEST_SCHEMA: ${{ secrets.SNOWFLAKE_TEST_SCHEMA }}
+          SNOWFLAKE_TEST_ROLE: ${{ secrets.SNOWFLAKE_TEST_ROLE }}
+          SNOWFLAKE_TEST_PIPE: ${{ secrets.SNOWFLAKE_TEST_PIPE }}
+          SNOWFLAKE_TEST_ACCOUNT_ALT: ${{ secrets.SNOWFLAKE_TEST_ACCOUNT_ALT }}
+          SNOWFLAKE_SPIKE_REPORT: spike-report.json
+      - name: Upload spike report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snowflake-spike-report
+          path: spike-report.json
+          if-no-files-found: ignore
