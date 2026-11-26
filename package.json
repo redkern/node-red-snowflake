@@ -32,7 +32,8 @@
     "SECURITY.md",
     "LICENSE",
     "docs/spec.md",
-    "docs/release-checklist.md"
+    "docs/release-checklist.md",
+    "docs/publishing.md"
   ],
   "scripts": {
     "test": "node --unhandled-rejections=strict --test",
