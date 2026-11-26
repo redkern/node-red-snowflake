@@ -44,7 +44,7 @@ The package stays on an alpha version until every required acceptance gate below
 
 ## Publishing
 
-- [ ] Manual first publish to the `next` tag, then configure npm trusted publishing (docs/publishing.md).
-- [ ] Set repository variable `SNOWFLAKE_INTEGRATION_ENABLED=true` and configure the dedicated integration secrets.
+- [ ] Manual first publish to the `next` tag, then configure npm trusted publishing (docs/pre-publishing-checklist.md, docs/publishing.md).
+- [ ] Set repository variable `SNOWFLAKE_INTEGRATION_ENABLED=true` and configure the dedicated integration secrets (docs/integration-setup.md).
 - [ ] Set `ENABLE_NPM_PUBLISH=true` only for an approved GitHub release after all gates pass.
 - [ ] Publish a release tag matching `package.json`, inspect npm provenance, install the tarball in a clean Node-RED 4.1 and 5 user directory, and verify all three nodes.
