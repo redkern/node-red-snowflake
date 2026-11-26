@@ -2,6 +2,8 @@
 
 Node-RED palette for Snowflake connection pooling, parameterized queries, and staged file loads. This package is currently an alpha implementation; the live Snowflake and EKS acceptance spike has not been run. Do not promote it to production until the gates in [docs/release-checklist.md](docs/release-checklist.md) and [docs/spec.md](docs/spec.md) are complete.
 
+**Publishing preparation:** See [docs/pre-publishing-checklist.md](docs/pre-publishing-checklist.md) for one-time GitHub/npm setup and each-release procedures. First publish is manual; subsequent releases use GitHub Actions with npm trusted publishing (OIDC).
+
 ## Requirements
 
 - Node.js 22 or newer
@@ -14,7 +16,7 @@ Install the package into the Node-RED user directory:
 npm install @redkern/node-red-snowflake
 ```
 
-The Snowflake SDK brings a substantial dependency tree. The current alpha tarball is about 32 KB; a clean Node-RED 5 plus palette install measured about 211 MB on macOS, including about 5.9 MB for `snowflake-sdk`. Measure the final deployment image separately because it includes the host runtime and platform-specific optional dependencies.
+The Snowflake SDK brings a substantial dependency tree. The current alpha tarball is about 42.4 KB; a clean Node-RED 5 plus palette install measured about 316 MB locally (including 314 MB node_modules), with Snowflake SDK at 5.9 MB and kit at 232 KB. Measure the final deployment image separately because it includes the host runtime and platform-specific optional dependencies.
 
 ## Configuration
 
@@ -106,7 +108,9 @@ npm run test:spike   # live Snowflake acceptance, see docs/live-spike.md
 
 The live integration test is skipped unless its Snowflake environment variables are present. Never put test credentials in flow files or source control.
 
-The GitHub publish workflow requires both repository variables `ENABLE_NPM_PUBLISH=true` and `SNOWFLAKE_RELEASE_GATES_PASSED=true`, plus an npm trusted-publishing configuration. The release tag must match `package.json`. Keep those variables unset until the checklist is approved.
+**Integration testing setup:** See [docs/integration-setup.md](docs/integration-setup.md) for configuring Snowflake test objects and GitHub Actions secrets.
+
+The GitHub publish workflow requires both repository variables `ENABLE_NPM_PUBLISH=true` and `SNOWFLAKE_RELEASE_GATES_PASSED=true`, plus an npm trusted-publishing configuration. The release tag must match `package.json`. Keep those variables unset until the checklist is approved. See [docs/publishing.md](docs/publishing.md) and [docs/pre-publishing-checklist.md](docs/pre-publishing-checklist.md).
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE). Report security issues as described in [SECURITY.md](SECURITY.md).
