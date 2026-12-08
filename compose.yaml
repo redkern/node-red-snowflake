@@ -1,0 +1,51 @@
+services:
+  nodered:
+    build: .
+    image: redkern-snowflake:acceptance
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${NODE_RED_PORT:-18889}:1880"
+      - "127.0.0.1:${PROMETHEUS_PORT:-19550}:9550"
+    environment:
+      NODE_RED_ADMIN_USER: ${NODE_RED_ADMIN_USER:-admin}
+      SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:?Set SNOWFLAKE_ACCOUNT}
+      SNOWFLAKE_USER: ${SNOWFLAKE_USER:?Set SNOWFLAKE_USER}
+      SNOWFLAKE_ROLE: ${SNOWFLAKE_ROLE:?Set SNOWFLAKE_ROLE}
+      SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:?Set SNOWFLAKE_WAREHOUSE}
+      SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE:-REDKERN_SPIKE}
+      SNOWFLAKE_SCHEMA: ${SNOWFLAKE_SCHEMA:-SPIKE}
+    secrets:
+      - snowflake_private_key
+      - node_red_admin_password_hash
+      - node_red_credential_secret
+      - prometheus_metrics_token
+      - snowflake_metrics_token
+    volumes:
+      - nodered_data:/data
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=1777
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1880/auth/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+secrets:
+  snowflake_private_key:
+    file: ${SNOWFLAKE_PRIVATE_KEY_FILE:?Set SNOWFLAKE_PRIVATE_KEY_FILE}
+  node_red_admin_password_hash:
+    file: ${NODE_RED_ADMIN_PASSWORD_HASH_FILE:?Set NODE_RED_ADMIN_PASSWORD_HASH_FILE}
+  node_red_credential_secret:
+    file: ${NODE_RED_CREDENTIAL_SECRET_FILE:?Set NODE_RED_CREDENTIAL_SECRET_FILE}
+  prometheus_metrics_token:
+    file: ${PROMETHEUS_METRICS_TOKEN_FILE:?Set PROMETHEUS_METRICS_TOKEN_FILE}
+  snowflake_metrics_token:
+    file: ${SNOWFLAKE_METRICS_TOKEN_FILE:?Set SNOWFLAKE_METRICS_TOKEN_FILE}
+
+volumes:
+  nodered_data:

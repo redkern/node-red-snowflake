@@ -55,10 +55,10 @@ Connect to your Snowflake account with an admin user and create the test objects
 
 ```sql
 -- Create test database
-CREATE DATABASE IF NOT EXISTS TEST_DB;
+CREATE TRANSIENT DATABASE IF NOT EXISTS TEST_DB;
 
 -- Create test schema
-CREATE SCHEMA IF NOT EXISTS TEST_DB.PUBLIC;
+CREATE TRANSIENT SCHEMA IF NOT EXISTS TEST_DB.PUBLIC;
 
 -- Create test warehouse
 CREATE WAREHOUSE IF NOT EXISTS COMPUTE_WH AUTO_SUSPEND = 5;

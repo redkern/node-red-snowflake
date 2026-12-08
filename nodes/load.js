@@ -172,6 +172,9 @@ module.exports = function registerLoad(RED, rk, injectedKit = kit, metrics) {
                 if (!historyResponse.ok) throw Object.assign(new Error(history.message || `Snowpipe history returned HTTP ${historyResponse.status}`), { statusCode: historyResponse.status, code: `SNOWFLAKE_HTTP_${historyResponse.status}` });
                 const loadedFile = history.files?.find((entry) => entry.path === file.filename);
                 if (loadedFile && ['LOADED', 'LOAD_FAILED', 'PARTIALLY_LOADED'].includes(loadedFile.status)) {
+                  if (loadedFile.status !== 'LOADED') {
+                    throw codedError('SNOWFLAKE_LOAD_FAILED', `Snowpipe reported ${loadedFile.status} for ${file.filename}: ${loadedFile.firstError || 'file was not fully loaded'}`);
+                  }
                   result.loadStatus = loadedFile.status;
                   result.rowsLoaded = Number(loadedFile.rowsInserted || 0);
                   result.errorsSeen = Number(loadedFile.errorsSeen || 0);
@@ -190,8 +193,11 @@ module.exports = function registerLoad(RED, rk, injectedKit = kit, metrics) {
           attempts: retries + 1,
           backoff: injectedKit.backoff({ initial: 250, max: 5000, jitter: 'full' }),
           signal: k.signal,
-          retryOn: (error) => (mode !== 'snowpipe' || Date.now() < loadDeadline) &&
-            (error.statusCode === 429 || error.statusCode >= 500 || classifyError(error) === 'transient')
+          retryOn: (error) => {
+            if (error.code === 'SNOWFLAKE_LOAD_FAILED' || (mode === 'snowpipe' && Date.now() >= loadDeadline)) return false;
+            if (error.statusCode) return error.statusCode === 429 || error.statusCode >= 500;
+            return classifyError(error) === 'transient';
+          }
         });
 
         msg.redkern = msg.redkern || {};

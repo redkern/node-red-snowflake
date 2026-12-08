@@ -47,7 +47,7 @@ const schema = {
   max: { type: 'int', default: 4, min: 1, max: 100 },
   min: { type: 'int', default: 0, min: 0, max: 100 },
   acquireTimeoutMs: { type: 'int', default: 30000, min: 1, max: 3600000 },
-  idleTimeoutMs: { type: 'int', default: 60000, min: 1, max: 3600000 },
+  idleTimeoutMs: { type: 'int', default: 60000, min: 1, max: 86400000 },
   evictionRunIntervalMs: { type: 'int', default: 30000, min: 1, max: 3600000 },
   startQueueTimeoutMs: { type: 'int', default: 30000, min: 1, max: 3600000 },
   closeDrainMs: { type: 'int', default: 5000, min: 1, max: 10000 }
@@ -234,13 +234,16 @@ module.exports = function registerConfig(RED, rk, injectedSnowflake = snowflake,
     };
     node.release = async (connection, destroy = false) => {
       node.activeConnections.delete(connection);
-      updatePoolMetrics();
-      if (node.destroyedConnections.has(connection)) return;
-      if (destroy) {
-        node.destroyedConnections.add(connection);
-        return node.pool.destroy(connection);
+      try {
+        if (node.destroyedConnections.has(connection)) return;
+        if (destroy) {
+          node.destroyedConnections.add(connection);
+          return await node.pool.destroy(connection);
+        }
+        return await node.pool.release(connection);
+      } finally {
+        updatePoolMetrics();
       }
-      return node.pool.release(connection);
     };
     void metricsRelease;
   }

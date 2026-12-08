@@ -1,7 +1,7 @@
 <script type="text/x-red" data-help-name="redkern-snowflake-config">
     <p>Creates and owns a shared Snowflake connection pool for query and load nodes.</p>
     <h3>Authentication</h3>
-    <p>Use RSA key-pair authentication or Workload Identity. Password authentication is not supported.</p>
+    <p>Use RSA key-pair authentication or experimental Workload Identity. Workload Identity has not been validated against a live Snowflake account and is outside the current production scope. Password authentication is not supported.</p>
     <h3>Lifecycle</h3>
     <p>The config node validates its connection at startup, serves shared defaults, and cancels active statements before closing the pool.</p>
 </script>

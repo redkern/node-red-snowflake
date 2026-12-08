@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const snowflake = require('snowflake-sdk');
+snowflake.configure({ logLevel: 'ERROR', disableOCSPChecks: false });
 
 const required = ['SNOWFLAKE_TEST_ACCOUNT', 'SNOWFLAKE_TEST_USER', 'SNOWFLAKE_TEST_PRIVATE_KEY', 'SNOWFLAKE_TEST_WAREHOUSE'];
 const enabled = required.every((name) => process.env[name]);
@@ -18,7 +19,7 @@ test('connects with key-pair auth and returns query metadata', { skip: !enabled 
     schema: process.env.SNOWFLAKE_TEST_SCHEMA
   });
   try {
-    await connection.connectAsync();
+    await new Promise((resolve, reject) => connection.connect((error) => error ? reject(error) : resolve()));
     const statement = await new Promise((resolve, reject) => {
       connection.execute({ sqlText: 'SELECT CURRENT_USER()', parameters: { MULTI_STATEMENT_COUNT: 1 }, complete: (error, stmt) => error ? reject(error) : resolve(stmt) });
     });

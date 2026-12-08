@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { generateKeyPairSync } = require('node:crypto');
+const { createHash, createPublicKey, generateKeyPairSync } = require('node:crypto');
 const { mkdtemp, rm, writeFile } = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -16,7 +16,8 @@ test('accepts PKCS#1 RSA and returns PKCS#8 with a public-key fingerprint', asyn
   });
   const resolved = await resolvePrivateKey({ keySource: 'credentials', privateKey });
   assert.match(resolved.privateKey, /BEGIN PRIVATE KEY/);
-  assert.match(resolved.fingerprint, /^SHA256:[A-Za-z0-9+/]{43}$/);
+  const publicKey = createPublicKey(privateKey).export({ type: 'spki', format: 'der' });
+  assert.equal(resolved.fingerprint, `SHA256:${createHash('sha256').update(publicKey).digest('base64')}`);
 });
 
 test('rejects missing and non-RSA keys with stable config codes', async () => {

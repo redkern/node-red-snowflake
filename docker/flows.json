@@ -1,0 +1,74 @@
+[
+  {
+    "id": "snowflake-acceptance",
+    "type": "tab",
+    "label": "Snowflake acceptance",
+    "disabled": false
+  },
+  {
+    "id": "snowflake-service",
+    "type": "redkern-snowflake-config",
+    "name": "Snowflake service",
+    "account": "${SNOWFLAKE_ACCOUNT}",
+    "username": "${SNOWFLAKE_USER}",
+    "role": "${SNOWFLAKE_ROLE}",
+    "warehouse": "${SNOWFLAKE_WAREHOUSE}",
+    "database": "${SNOWFLAKE_DATABASE}",
+    "schema": "${SNOWFLAKE_SCHEMA}",
+    "authMethod": "keypair",
+    "keySource": "file",
+    "privateKeyPath": "/run/secrets/snowflake_private_key",
+    "sessionParameters": "{}",
+    "queryTag": "redkern-docker-acceptance"
+  },
+  {
+    "id": "snowflake-inject",
+    "type": "inject",
+    "z": "snowflake-acceptance",
+    "name": "Check Snowflake",
+    "props": [{"p": "payload"}],
+    "once": false,
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 120,
+    "wires": [["snowflake-query"]]
+  },
+  {
+    "id": "snowflake-query",
+    "type": "redkern-snowflake-query",
+    "z": "snowflake-acceptance",
+    "name": "Service identity",
+    "snowflakeConfig": "snowflake-service",
+    "sql": "SELECT CURRENT_USER() AS USER_NAME, CURRENT_DATABASE() AS DATABASE_NAME",
+    "errorMode": "output",
+    "outputs": 2,
+    "x": 400,
+    "y": 120,
+    "wires": [["snowflake-result"], ["snowflake-result"]]
+  },
+  {
+    "id": "snowflake-result",
+    "type": "function",
+    "z": "snowflake-acceptance",
+    "name": "Record acceptance result",
+    "func": "flow.set('snowflakeResult', msg); return msg;",
+    "outputs": 1,
+    "x": 680,
+    "y": 120,
+    "wires": [[]]
+  },
+  {
+    "id": "snowflake-exporter",
+    "type": "redkern-prom-exporter",
+    "z": "snowflake-acceptance",
+    "name": "Metrics",
+    "mode": "internal",
+    "defaultMetrics": true,
+    "includeGlobalRegistry": false,
+    "prefix": "nodered_",
+    "x": 170,
+    "y": 220,
+    "wires": []
+  }
+]

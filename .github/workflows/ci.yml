@@ -41,6 +41,45 @@ jobs:
       - run: npm run test:memory
       - run: npm run test:performance
 
+  docker:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: docker build --pull --no-cache -t redkern-snowflake:ci .
+      - run: node scripts/smoke-docker.js redkern-snowflake:ci
+      - name: Download scanner and public vulnerability database
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          docker pull aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          docker run --rm \
+            --mount "type=bind,source=$RUNNER_TEMP/trivy-cache,target=/root/.cache/trivy" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --download-db-only --no-progress
+      - name: Scan image offline and reject HIGH or CRITICAL findings
+        run: |
+          mkdir -p "$RUNNER_TEMP/image-scan"
+          docker image save redkern-snowflake:ci -o "$RUNNER_TEMP/image-scan/image.tar"
+          docker run --rm --network none \
+            --mount "type=bind,source=$RUNNER_TEMP/trivy-cache,target=/root/.cache/trivy" \
+            --mount "type=bind,source=$RUNNER_TEMP/image-scan/image.tar,target=/image.tar,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/image-scan,target=/reports" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /image.tar --scanners vuln --offline-scan \
+            --skip-db-update --skip-java-db-update --timeout 10m \
+            --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/trivy.json
+      - name: Upload image vulnerability report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-vulnerabilities
+          path: ${{ runner.temp }}/image-scan/trivy.json
+          if-no-files-found: warn
+
   snowflake-integration:
     if: ${{ vars.SNOWFLAKE_INTEGRATION_ENABLED == 'true' }}
     runs-on: ubuntu-latest

@@ -31,9 +31,7 @@
     "CHANGELOG.md",
     "SECURITY.md",
     "LICENSE",
-    "docs/spec.md",
-    "docs/release-checklist.md",
-    "docs/publishing.md"
+    "docs/"
   ],
   "scripts": {
     "test": "node --unhandled-rejections=strict --test",
@@ -41,6 +39,7 @@
     "test:performance": "node scripts/run-performance-benchmark.js",
     "test:integration": "node --unhandled-rejections=strict --test --test-force-exit --test-concurrency=1 test/integration/*.test.js",
     "test:spike": "node --env-file-if-exists=.env.spike --unhandled-rejections=strict --test --test-force-exit --test-concurrency=1 test/integration/spike.test.js",
+    "test:readonly": "node --env-file-if-exists=.env.readonly scripts/run-readonly.js",
     "check:release": "npm test && npm run test:memory && npm run test:performance && npm run check-req-ids && npm run check-editor && npm run check-pack",
     "check-pack": "npm pack --dry-run",
     "check-req-ids": "node scripts/check-req-ids.js",
@@ -48,7 +47,7 @@
     "prepublishOnly": "npm run check:release"
   },
   "dependencies": {
-    "@redkern/node-red-kit": "1.1.0",
+    "@redkern/node-red-kit": "1.5.0",
     "snowflake-sdk": "3.4.1"
   },
   "peerDependencies": {

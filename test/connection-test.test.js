@@ -11,7 +11,7 @@ function fakeSnowflake(connection) {
 test('connection test is bounded by the login timeout and always destroys the connection', async () => {
   let destroyed = false;
   const connection = {
-    connectAsync: () => new Promise(() => {}),
+    connect() {},
     destroy(callback) { destroyed = true; callback(); }
   };
   await assert.rejects(
@@ -24,7 +24,7 @@ test('connection test is bounded by the login timeout and always destroys the co
 test('connection test returns identity, applies session parameters, and redacts driver errors', async () => {
   let parameters;
   const ok = {
-    connectAsync: async () => {},
+    connect(callback) { callback(); },
     execute(options) {
       parameters = options.parameters;
       options.complete(null, {}, [{ CURRENT_USER: 'SVC', CURRENT_ROLE: 'R', CURRENT_WAREHOUSE: 'W' }]);
@@ -38,7 +38,8 @@ test('connection test returns identity, applies session parameters, and redacts 
   assert.equal(parameters.MULTI_STATEMENT_COUNT, 1);
 
   const failing = {
-    connectAsync: async () => { throw new Error('JWT token invalid: SECRET-KEY'); },
+    connect(callback) { callback(Object.assign(new Error('JWT token invalid: SECRET-KEY'), { code: 390144 })); },
+    execute() { assert.fail('must not execute a query after failed authentication'); },
     destroy(callback) { callback(); }
   };
   await assert.rejects(

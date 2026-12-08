@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { generateKeyPairSync } = require('node:crypto');
+const { generateKeyPairSync, randomUUID } = require('node:crypto');
 const { readFileSync, writeFileSync } = require('node:fs');
 const { mkdtemp, rm } = require('node:fs/promises');
 const os = require('node:os');
@@ -19,6 +19,7 @@ const registerQuery = require('../../nodes/query');
 const registerLoad = require('../../nodes/load');
 const { Metrics } = require('../../lib/metrics');
 const { runConnectionTest } = require('../../lib/connection-test');
+const { createSnowflakeJwt } = require('../../lib/load');
 
 const env = process.env;
 const privateKey = env.SNOWFLAKE_TEST_PRIVATE_KEY || (env.SNOWFLAKE_TEST_PRIVATE_KEY_PATH ? readFileSync(env.SNOWFLAKE_TEST_PRIVATE_KEY_PATH, 'utf8') : '');
@@ -30,7 +31,7 @@ const jsonTable = env.SNOWFLAKE_TEST_JSON_TABLE || 'SPIKE_JSON';
 const csvTable = env.SNOWFLAKE_TEST_CSV_TABLE || 'SPIKE_CSV';
 const pipe = env.SNOWFLAKE_TEST_PIPE || '';
 const runId = `spike_${Date.now()}`;
-snowflake.configure({ logLevel: 'ERROR' });
+snowflake.configure({ logLevel: 'ERROR', disableOCSPChecks: false });
 
 function sdkVersion() {
   try {
@@ -143,6 +144,71 @@ async function history(configNode, queryId, attempts = 15) {
   return null;
 }
 
+async function runningQueryId(configNode, tag) {
+  for (let i = 0; i < 20; i += 1) {
+    const { rows } = await raw(configNode,
+      'SELECT QUERY_ID FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY_BY_USER(RESULT_LIMIT => 1000)) WHERE QUERY_TAG = ? AND EXECUTION_STATUS = ?',
+      [tag, 'RUNNING']);
+    if (rows[0]?.QUERY_ID) return rows[0].QUERY_ID;
+    await kit.sleep(500);
+  }
+  assert.fail('query was not observed RUNNING in server history');
+}
+
+async function readOnlyQuery(config, msg = {}, configOverrides = {}) {
+  const required = ['SNOWFLAKE_TEST_ACCOUNT', 'SNOWFLAKE_TEST_USER', 'SNOWFLAKE_TEST_WAREHOUSE'];
+  const missing = required.filter((name) => !env[name]);
+  if (!privateKey) missing.push('SNOWFLAKE_TEST_PRIVATE_KEY_PATH or SNOWFLAKE_TEST_PRIVATE_KEY');
+  if (missing.length) throw new Error(`Missing read-only test configuration: ${missing.join(', ')}`);
+
+  const rt = createRuntime({ config: configOverrides });
+  let query;
+  try {
+    await ready(rt);
+    query = rt.node('redkern-snowflake-query', {
+      name: 'readonly', retries: 0, statementTimeoutS: 30, cancelGraceS: 5, ...config
+    });
+    const { error, sent } = await deliver(query, msg);
+    assert.ifError(error);
+    const outputs = sent[0];
+    if (Array.isArray(outputs) && outputs[1]?.error) {
+      throw new Error(`Read-only SELECT failed: ${outputs[1].error.message}`);
+    }
+    const result = Array.isArray(outputs) ? outputs[0] : outputs;
+    assert.ok(result?.redkern?.snowflake?.queryId, 'SELECT did not return query metadata');
+    assert.equal(result.payload.length, 1);
+    return result.payload[0];
+  } finally {
+    try {
+      if (query) await close(query);
+    } finally {
+      await close(rt.configNode);
+    }
+  }
+}
+
+const readOnlyOptions = {
+  skip: env.SNOWFLAKE_READONLY_TEST !== '1' && 'Run npm run test:readonly for the read-only live check',
+  timeout: 180000
+};
+
+test('READONLY key-pair connection and parameterized SELECT through palette nodes', readOnlyOptions, async () => {
+  const row = await readOnlyQuery({
+    sql: 'SELECT ?::INTEGER AS VALUE', bindsType: 'msg', binds: 'binds'
+  }, { binds: [42] });
+  assert.equal(String(row.VALUE), '42');
+});
+
+test('READONLY numeric conversion and session parameters through palette nodes', readOnlyOptions, async () => {
+  const row = await readOnlyQuery({
+    sql: 'SELECT 12345678901234567890::NUMBER(38,0) AS BIG, 42::NUMBER AS SMALL, 1.25::NUMBER(10,2) AS DEC, DATE_PART(TZH, CURRENT_TIMESTAMP()) AS TZH'
+  }, {}, { sessionParameters: '{"TIMEZONE":"Pacific/Honolulu"}' });
+  assert.equal(row.BIG, '12345678901234567890');
+  assert.equal(row.SMALL, 42);
+  assert.equal(row.DEC, 1.25);
+  assert.equal(Number(row.TZH), -10);
+});
+
 test('SPIKE-1 key-pair login, connection test, and fingerprint against DESC USER', { skip }, async (t) => {
   const rt = createRuntime();
   try {
@@ -207,19 +273,23 @@ test('SPIKE-3 explicit cancellation on redeploy cancels the running statement', 
     await ready(rt);
     const q = rt.node('redkern-snowflake-query', { name: 'cancel', sql: "SELECT SYSTEM$WAIT(60, 'SECONDS')", retries: 0 });
     const pending = deliver(q, { payload: null });
-    let queryId;
-    for (let i = 0; i < 40 && !queryId; i += 1) {
+    let activeStatement;
+    for (let i = 0; i < 40 && !activeStatement; i += 1) {
       await kit.sleep(250);
-      for (const statement of rt.configNode.activeStatements.keys()) queryId = statement.getQueryId?.() || queryId;
+      for (const statement of rt.configNode.activeStatements.keys()) activeStatement = statement;
     }
-    assert.ok(queryId, 'no running statement observed');
+    assert.ok(activeStatement, 'no running statement observed');
+    // The synchronous SDK execution path may only expose queryId after completion.
+    const tag = `redkern-spike:${runId};flow=spike;node=cancel`;
+    const queryId = await runningQueryId(rt.configNode, tag);
     const started = Date.now();
     await close(q);
     await Promise.race([pending, kit.sleep(15000)]);
     const h = await history(rt.configNode, queryId);
     record('cancel', { queryId, closeMs: Date.now() - started, history: h });
     assert.ok(h, 'query still RUNNING after node close');
-    assert.notEqual(h.EXECUTION_STATUS, 'SUCCESS');
+    assert.equal(h.EXECUTION_STATUS, 'FAILED_WITH_ERROR');
+    assert.match(h.ERROR_MESSAGE, /cancel/i);
   } finally {
     await close(rt.configNode);
   }
@@ -242,7 +312,7 @@ test('SPIKE-4 type conversion and array binds', { skip }, async () => {
 
     const ins = rt.node('redkern-snowflake-query', { sql: `INSERT INTO ${csvTable} (ID, NAME) VALUES (?, ?)`, bindsType: 'msg', binds: 'binds', retries: 0 });
     const bound = await deliver(ins, { binds: [[1, `${runId}-a`], [2, `${runId}-b`], [3, `${runId}-c`]] });
-    const ok = bound.sent[0]?.[0];
+    const ok = Array.isArray(bound.sent[0]) ? bound.sent[0][0] : bound.sent[0];
     record('arrayBinds', { result: ok?.payload, error: bound.sent[0]?.[1]?.error });
     assert.ok(ok, JSON.stringify(bound.sent));
     const { rows } = await raw(rt.configNode, `SELECT COUNT(*) AS C FROM ${csvTable} WHERE NAME LIKE ?`, [`${runId}-%`]);
@@ -263,12 +333,17 @@ test('SPIKE-5 PUT + COPY for NDJSON and CSV, COPY idempotency, cleanup on failur
     assert.equal(a.sent[0]?.redkern?.snowflake?.load?.rowsLoaded, 2, JSON.stringify(a.sent));
 
     const csv = rt.node('redkern-snowflake-load', { name: 'csv', stage: `@${stage}`, mode: 'copy', format: 'csv', table: csvTable, retries: 0 });
-    const b = await deliver(csv, { payload: [{ ID: 10, NAME: `${runId}-csv, with comma` }] });
+    const csvName = `${runId}-csv, with "quotes"\nand newline`;
+    const b = await deliver(csv, { payload: [{ ID: 10, NAME: csvName }] });
     record('copyCsv', { load: b.sent[0]?.redkern?.snowflake?.load, error: b.sent[0]?.[1]?.error });
     assert.equal(b.sent[0]?.redkern?.snowflake?.load?.rowsLoaded, 1, JSON.stringify(b.sent));
+    const { rows: csvRows } = await raw(rt.configNode, `SELECT ID, NAME FROM ${csvTable} WHERE NAME = ?`, [csvName]);
+    assert.equal(csvRows.length, 1);
+    assert.equal(csvRows[0].NAME, csvName);
 
     const { rows: files } = await raw(rt.configNode, `LIST @${stage} PATTERN = '.*ndjson.*'`);
-    const latest = files.map((f) => f.name).sort().pop();
+    const latest = files.map((f) => f.name).find((name) => name.includes(ndjson.id));
+    assert.ok(latest, 'uploaded NDJSON file was not listed in the stage');
     const filename = latest.split('/').pop();
     const { rows: again } = await raw(rt.configNode, `COPY INTO ${jsonTable} FROM @${stage} FILES = ('${filename}') FILE_FORMAT = (TYPE = JSON COMPRESSION = GZIP)`);
     record('copyIdempotency', { filename, secondCopy: again });
@@ -298,6 +373,24 @@ test('SPIKE-6 Snowpipe REST insertFiles and loadHistoryScan with each account fo
       const result = r.sent[0]?.redkern?.snowflake?.load;
       record(`snowpipe:${account}`, { result, error: r.sent[0]?.[1]?.error });
       assert.equal(result?.loadStatus, 'LOADED', JSON.stringify(r.sent));
+      const requestId = randomUUID();
+      const url = `https://${account}.snowflakecomputing.com/v1/data/pipes/${encodeURIComponent(pipe)}/insertFiles?requestId=${requestId}`;
+      const responses = [];
+      for (let duplicate = 0; duplicate < 2; duplicate += 1) {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            authorization: `BEARER ${createSnowflakeJwt(rt.configNode.settings, rt.configNode.signingKey, rt.configNode.fingerprint)}`,
+            'content-type': 'application/json'
+          },
+          body: JSON.stringify({ files: [{ path: result.file }] }),
+          signal: AbortSignal.timeout(30000)
+        });
+        const body = await response.json();
+        assert.ok(response.ok, JSON.stringify(body));
+        responses.push({ status: response.status, body });
+      }
+      record(`snowpipe:${account}`, { duplicateSubmission: responses });
       await close(load);
     } finally {
       await close(rt.configNode);
@@ -307,11 +400,12 @@ test('SPIKE-6 Snowpipe REST insertFiles and loadHistoryScan with each account fo
 
 test('SPIKE-7 wrong key fails as auth without leaking key material', { skip }, async () => {
   const { privateKey: wrongKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
-  const rt = createRuntime({ privateKey: wrongKey, config: { acquireTimeoutMs: 60000 } });
+  const rt = createRuntime();
   let error;
   try {
     await ready(rt);
-    await rt.configNode.acquire();
+    rt.configNode.connectionOptions = { ...rt.configNode.connectionOptions, privateKey: wrongKey, retryTimeout: 0 };
+    await runConnectionTest(snowflake, rt.configNode, { loginTimeoutMs: 15000 });
   } catch (e) { error = e; }
   const body = wrongKey.split('\n')[1];
   const text = `${error?.message} ${rt.logs.map((l) => l[1]).join(' ')}`;
@@ -339,14 +433,17 @@ test('SPIKE-8 rotated second key logs in', { skip: skip || ((!env.SNOWFLAKE_TEST
 
 test('SPIKE-9 long-idle pooled connection is usable after idle period', { skip: skip || (!env.SNOWFLAKE_TEST_IDLE_SECONDS && 'SNOWFLAKE_TEST_IDLE_SECONDS is not set'), timeout: 3 * 3600 * 1000 }, async () => {
   const idleS = Number(env.SNOWFLAKE_TEST_IDLE_SECONDS);
+  assert.ok(Number.isInteger(idleS) && idleS > 0, 'SNOWFLAKE_TEST_IDLE_SECONDS must be a positive integer');
   const rt = createRuntime({ config: { idleTimeoutMs: (idleS + 600) * 1000, min: 1 } });
   try {
     await ready(rt);
-    await raw(rt.configNode, 'SELECT 1');
+    const { rows: before } = await raw(rt.configNode, 'SELECT CURRENT_SESSION() AS SESSION_ID');
+    console.log(`Long-idle session established; waiting ${idleS} seconds before borrowing again`);
     await kit.sleep(idleS * 1000);
-    const { rows } = await raw(rt.configNode, 'SELECT 1 AS ONE');
-    record('longIdle', { idleS, ok: Number(rows[0].ONE) === 1 });
+    const { rows } = await raw(rt.configNode, 'SELECT 1 AS ONE, CURRENT_SESSION() AS SESSION_ID');
+    record('longIdle', { idleS, sameSession: rows[0].SESSION_ID === before[0].SESSION_ID, ok: Number(rows[0].ONE) === 1 });
     assert.equal(Number(rows[0].ONE), 1);
+    assert.equal(rows[0].SESSION_ID, before[0].SESSION_ID, 'pool replaced the idle session instead of reusing it');
   } finally {
     await close(rt.configNode);
   }
@@ -369,5 +466,166 @@ test('SPIKE-10 load file input respects allowed directories against a real stage
   } finally {
     await close(rt.configNode);
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('SPIKE-11 array-bind limit rejects oversized batches and enabled stage binding loads them', { skip }, async () => {
+  for (const allowStageBinding of [false, true]) {
+    const rt = createRuntime({ config: { arrayBindingThreshold: 2, allowStageBinding } });
+    let query;
+    try {
+      await ready(rt);
+      query = rt.node('redkern-snowflake-query', {
+        name: 'stage-binds', sql: `INSERT INTO ${csvTable} (ID, NAME) VALUES (?, ?)`, retries: 0
+      });
+      const name = `${runId}-stagebind`;
+      const delivered = await deliver(query, { binds: [[101, name], [102, name], [103, name]] });
+      if (!allowStageBinding) {
+        assert.equal(delivered.sent[0]?.[1]?.error?.code, 'SNOWFLAKE_BATCH_TOO_LARGE');
+      } else {
+        const output = Array.isArray(delivered.sent[0]) ? delivered.sent[0][0] : delivered.sent[0];
+        assert.ok(output?.redkern?.snowflake?.queryId, JSON.stringify(delivered.sent));
+        const { rows } = await raw(rt.configNode, `SELECT COUNT(*) AS C FROM ${csvTable} WHERE NAME = ?`, [name]);
+        assert.equal(Number(rows[0].C), 3);
+        const { rows: stages } = await raw(rt.configNode, "SHOW STAGES LIKE 'SYSTEM$BIND'");
+        assert.ok(stages.length > 0, 'SDK did not create its temporary bind stage');
+        record('stageBinding', { rows: Number(rows[0].C), stageCreated: true, threshold: 2 });
+      }
+    } finally {
+      if (query) await close(query);
+      await close(rt.configNode);
+    }
+  }
+});
+
+test('SPIKE-12 qualified named stage, table stage, named file format and purge work live', { skip }, async () => {
+  const rt = createRuntime();
+  const formatName = `${runId}_FORMAT`;
+  let formatCreated = false;
+  try {
+    await ready(rt);
+    await raw(rt.configNode, `CREATE FILE FORMAT ${formatName} TYPE = JSON COMPRESSION = GZIP`);
+    formatCreated = true;
+    for (const reference of [`@${env.SNOWFLAKE_TEST_DATABASE}.${env.SNOWFLAKE_TEST_SCHEMA}.${stage}`, `@%${jsonTable}`]) {
+      const load = rt.node('redkern-snowflake-load', {
+        name: 'purge-stage', mode: 'copy', stage: reference, table: jsonTable,
+        format: 'ndjson', fileFormat: formatName, purge: true, retries: 0
+      });
+      try {
+        const { sent } = await deliver(load, { payload: [{ run: runId, stage: reference }] });
+        assert.equal(sent[0]?.redkern?.snowflake?.load?.rowsLoaded, 1, JSON.stringify(sent));
+        const { rows } = await raw(rt.configNode, `LIST ${reference} PATTERN = '.*${load.id}.*'`);
+        assert.equal(rows.length, 0, 'PURGE left the uploaded file on its stage');
+      } finally {
+        await close(load);
+      }
+    }
+    record('stageFormatsAndPurge', { qualifiedStage: true, tableStage: true, namedFormat: true, purge: true });
+  } finally {
+    try {
+      if (formatCreated) await raw(rt.configNode, `DROP FILE FORMAT IF EXISTS ${formatName}`);
+    } finally {
+      await close(rt.configNode);
+    }
+  }
+});
+
+test('SPIKE-13 Snowpipe terminal load failure reaches the error output', { skip: skip || (!pipe && 'SNOWFLAKE_TEST_PIPE is not set') }, async () => {
+  const rt = createRuntime();
+  let load;
+  try {
+    await ready(rt);
+    load = rt.node('redkern-snowflake-load', {
+      name: 'pipe-invalid-json', stage: `@${stage}`, mode: 'snowpipe', format: 'ndjson',
+      pipe, waitForLoad: true, loadTimeoutS: 300, retries: 0
+    });
+    const { sent } = await deliver(load, { payload: '{not valid JSON\n' });
+    record('snowpipeFailure', { error: sent[0]?.[1]?.error });
+    assert.equal(sent[0]?.[0], null);
+    assert.equal(sent[0]?.[1]?.error?.code, 'SNOWFLAKE_LOAD_FAILED', JSON.stringify(sent));
+  } finally {
+    if (load) await close(load);
+    await close(rt.configNode);
+  }
+});
+
+test('SPIKE-14 config close cancels a live statement and drains all pool connections', { skip }, async () => {
+  const observer = createRuntime();
+  const rt = createRuntime({ config: { max: 1 } });
+  let query;
+  let closing;
+  try {
+    await ready(observer);
+    await ready(rt);
+    query = rt.node('redkern-snowflake-query', {
+      name: 'config-close', sql: "SELECT SYSTEM$WAIT(60, 'SECONDS')", retries: 0
+    });
+    const pending = deliver(query, { payload: null });
+    const queryId = await runningQueryId(observer.configNode, `redkern-spike:${runId};flow=spike;node=config-close`);
+    const connections = [...rt.configNode.activeConnections];
+    assert.equal(connections.length, 1);
+    const started = Date.now();
+    closing = close(rt.configNode);
+    await kit.withTimeout(closing, 15000, { code: 'SPIKE_CONFIG_CLOSE_TIMEOUT' });
+    await kit.withTimeout(pending, 15000, { code: 'SPIKE_QUERY_CLOSE_TIMEOUT' });
+    const result = await history(observer.configNode, queryId);
+    assert.equal(result?.EXECUTION_STATUS, 'FAILED_WITH_ERROR');
+    assert.match(result.ERROR_MESSAGE, /cancel/i);
+    assert.equal(rt.configNode.activeStatements.size, 0);
+    assert.equal(rt.configNode.activeConnections.size, 0);
+    assert.equal(rt.configNode.pool.size, 0);
+    assert.ok(connections.every(connection => !connection.isUp()));
+    record('configDrain', { queryId, closeMs: Date.now() - started, connectionsRemaining: 0, history: result });
+  } finally {
+    if (query) await close(query);
+    if (!closing) await close(rt.configNode);
+    await close(observer.configNode);
+  }
+});
+
+test('SPIKE-15 config force-close destroys a borrowed connection after drain timeout', { skip }, async () => {
+  const rt = createRuntime({ config: { max: 1, closeDrainMs: 100 } });
+  let closing;
+  try {
+    await ready(rt);
+    const connection = await rt.configNode.acquire();
+    assert.equal(connection.isUp(), true);
+    const started = Date.now();
+    closing = close(rt.configNode);
+    await kit.withTimeout(closing, 15000, { code: 'SPIKE_CONFIG_FORCE_TIMEOUT' });
+    for (let i = 0; i < 40 && (rt.configNode.pool.size > 0 || connection.isUp()); i += 1) await kit.sleep(100);
+    assert.equal(rt.configNode.activeConnections.size, 0);
+    assert.equal(rt.configNode.pool.size, 0);
+    assert.equal(connection.isUp(), false);
+    record('configForceClose', { closeMs: Date.now() - started, connectionsRemaining: 0, disconnected: true });
+  } finally {
+    if (!closing) await close(rt.configNode);
+  }
+});
+
+test('SPIKE-16 live pool gauges track idle, in-use and queued connections', { skip }, async () => {
+  const rt = createRuntime({ config: { max: 1 } });
+  try {
+    await ready(rt);
+    const first = await rt.configNode.acquire();
+    const pending = rt.configNode.acquire();
+    try {
+      await kit.sleep(50);
+      const text = rt.metrics.exposition();
+      assert.match(text, /redkern_snowflake_pool_connections\{config="spike",state="idle"\} 0/);
+      assert.match(text, /redkern_snowflake_pool_connections\{config="spike",state="in_use"\} 1/);
+      assert.match(text, /redkern_snowflake_pool_connections\{config="spike",state="waiting"\} 1/);
+    } finally {
+      await rt.configNode.release(first);
+      const second = await pending;
+      await rt.configNode.release(second);
+    }
+    const text = rt.metrics.exposition();
+    assert.match(text, /redkern_snowflake_pool_connections\{config="spike",state="idle"\} 1/);
+    assert.match(text, /redkern_snowflake_pool_connections\{config="spike",state="in_use"\} 0/);
+    assert.match(text, /redkern_snowflake_pool_connections\{config="spike",state="waiting"\} 0/);
+    record('poolGauges', { idleAfterRelease: 1, inUseAfterRelease: 0, queuedWhileBusy: 1, waitingAfterRelease: 0 });
+  } finally {
+    await close(rt.configNode);
   }
 });

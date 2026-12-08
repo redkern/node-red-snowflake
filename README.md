@@ -1,6 +1,6 @@
 # @redkern/node-red-snowflake
 
-Node-RED palette for Snowflake connection pooling, parameterized queries, and staged file loads. This package is currently an alpha implementation; the live Snowflake and EKS acceptance spike has not been run. Do not promote it to production until the gates in [docs/release-checklist.md](docs/release-checklist.md) and [docs/spec.md](docs/spec.md) are complete.
+Node-RED palette for Snowflake connection pooling, parameterized queries, and staged file loads. This package is currently an alpha implementation. Live key-pair query, PUT/COPY, Snowpipe, second-key login and long-idle checks pass. Workload Identity is experimental and has not been validated live; deployment security and release CI gates remain open. Do not promote it to production until the gates in [docs/release-checklist.md](docs/release-checklist.md) and [docs/spec.md](docs/spec.md) are complete.
 
 **Publishing preparation:** See [docs/pre-publishing-checklist.md](docs/pre-publishing-checklist.md) for one-time GitHub/npm setup and each-release procedures. First publish is manual; subsequent releases use GitHub Actions with npm trusted publishing (OIDC).
 
@@ -9,6 +9,7 @@ Node-RED palette for Snowflake connection pooling, parameterized queries, and st
 - Node.js 22 or newer
 - Node-RED 4.1.x or 5.x
 - Snowflake Node.js SDK 3.4.1, pinned exactly
+- `@redkern/node-red-kit` 1.5.0
 
 Install the package into the Node-RED user directory:
 
@@ -16,11 +17,11 @@ Install the package into the Node-RED user directory:
 npm install @redkern/node-red-snowflake
 ```
 
-The Snowflake SDK brings a substantial dependency tree. The current alpha tarball is about 42.4 KB; a clean Node-RED 5 plus palette install measured about 316 MB locally (including 314 MB node_modules), with Snowflake SDK at 5.9 MB and kit at 232 KB. Measure the final deployment image separately because it includes the host runtime and platform-specific optional dependencies.
+The Snowflake SDK brings a substantial dependency tree. An earlier alpha tarball was about 42.4 KB; a clean Node-RED 5 plus palette install with Kit 1.1.0 measured about 316 MB locally (including 314 MB node_modules), with Snowflake SDK at 5.9 MB and kit at 232 KB. Measure the final deployment image separately because it includes the host runtime and platform-specific optional dependencies.
 
 ## Configuration
 
-Add a `redkern-snowflake-config` config node and select either key-pair authentication or Workload Identity. Password authentication is not supported.
+Add a `redkern-snowflake-config` config node and select either key-pair authentication or experimental Workload Identity. Workload Identity has not been validated against a live Snowflake account and is outside the current production scope. Password authentication is not supported.
 
 For key-pair auth, choose one key source:
 
@@ -30,9 +31,11 @@ For key-pair auth, choose one key source:
 
 Keys are parsed at startup, must be RSA 2048-bit or stronger, and are converted to PKCS#8 before being passed to the driver. The editor does not expose the key value. Keypair rotation still requires a deploy; update `RSA_PUBLIC_KEY_2` first and rotate outside peak traffic.
 
-For EKS IRSA, choose Workload Identity, keep the provider at `AWS`, and configure the Snowflake service user with `WORKLOAD_IDENTITY = (TYPE = AWS ARN = '<role arn>')`. No private key is read in this mode. Azure and GCP providers are also selectable; "AWS outbound JWT" switches to STS `GetWebIdentityToken` and needs an `ISSUER` on the Snowflake user. The live IRSA login has not yet been verified for this palette; see [docs/wif-irsa-runbook.md](docs/wif-irsa-runbook.md).
+For experimental EKS IRSA testing, choose Workload Identity, keep the provider at `AWS`, and configure the Snowflake service user with `WORKLOAD_IDENTITY = (TYPE = AWS ARN = '<role arn>')`. No private key is read in this mode. Azure and GCP providers are also experimental; "AWS outbound JWT" switches to STS `GetWebIdentityToken` and needs an `ISSUER` on the Snowflake user. Live authentication has not yet been verified for any of these providers; see [docs/wif-irsa-runbook.md](docs/wif-irsa-runbook.md).
 
 Config-node pool defaults are `max: 4`, `min: 0`, 30-second acquire timeout, 60-second idle timeout, and a 30-second eviction interval. Approximate session ceiling is `max × replica count`. Put heavy or critical flows on a separate config node to isolate pool contention.
+
+Idle timeout may be configured up to 24 hours for long-lived pool acceptance runs; the default remains 60 seconds.
 
 The config node also accepts session context, `sessionParameters` JSON, query tag base, startup/close budgets, row and batch defaults, retry count, and load defaults. Node-level values override config defaults when non-empty.
 
@@ -60,9 +63,13 @@ New messages include `msg.redkern.snowflake` with query ID, row count, truncatio
 
 The load node accepts an array of objects, a string, or a Buffer as data. Arrays are streamed to a temporary gzip file in `tmpDir` (default `os.tmpdir()`). CSV and NDJSON are supported. Set `maxLoadBytes` to cap the compressed artifact.
 
+The default CSV format skips one header row and recognizes double-quoted fields, including embedded commas, escaped quotes, and newlines. When overriding `fileFormat`, supply matching options (including `FIELD_OPTIONALLY_ENCLOSED_BY` for quoted CSV).
+
 Strings are always loaded as data, even when they look like an existing path. To load a local file, set the node's "Input is" option (`inputKind: file`) and list allowed absolute directories in the config node's `loadFileRoots` (one per line). Paths are resolved through symlinks and rejected with `SNOWFLAKE_LOAD_FILE_NOT_ALLOWED` when they leave those directories. File input is disabled while that list is empty. Keep the list narrow and never include the Node-RED user directory, because it contains `flows_cred.json`.
 
 `copy` mode runs `PUT` and `COPY INTO` for an explicit internal stage and table. Snowflake `PUT` does not upload to external stages. `snowpipe` mode runs `PUT` and calls the Snowpipe REST `insertFiles` endpoint; it requires key-pair auth and an internal stage. The JWT subject uses the account identifier without region, cloud, or privatelink suffixes, and a fresh token is signed for each REST call so long `waitForLoad` polling never outlives Snowflake's one-hour token limit. Optional wait mode polls `loadHistoryScan`. Stage, table, pipe, and file-format names are validated; this node does not create Snowflake objects.
+
+With `waitForLoad`, `LOAD_FAILED` and `PARTIALLY_LOADED` go to the configured error path as `SNOWFLAKE_LOAD_FAILED`, not the success output. Terminal load failures and HTTP 4xx responses other than 429 are not retried.
 
 Create a dedicated Snowflake service user (`TYPE = SERVICE`) and grant the role only the objects the flow uses. For example:
 
@@ -95,6 +102,8 @@ Palette metrics use Prometheus text 0.0.4 and include pool wait/execution histog
 
 The driver is configured once with WARN logging, a Node-RED logger, and OCSP checks enabled. No `snowflake.log` file is written.
 
+For the isolated Docker/key-pair deployment, mounted secrets, authenticated editor and metrics, and current deployment audit blockers, see [docs/docker-deployment.md](docs/docker-deployment.md). A healthy container is not a production approval.
+
 ## Development
 
 ```sh
@@ -104,6 +113,7 @@ npm run check-req-ids
 npm run check-editor
 npm run test:integration
 npm run test:spike   # live Snowflake acceptance, see docs/live-spike.md
+npm run test:readonly # live key-pair connection and SELECT only, see docs/live-spike.md
 ```
 
 The live integration test is skipped unless its Snowflake environment variables are present. Never put test credentials in flow files or source control.

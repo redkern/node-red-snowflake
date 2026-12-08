@@ -72,30 +72,47 @@ test('config node probes the pool at startup and closes it on redeploy', async (
   let released = 0;
   let drained = false;
   let cleared = false;
-  fakePool.acquire = async () => ({ isValidAsync: async () => true });
-  fakePool.release = async () => { released += 1; };
+  fakePool.available = 1;
+  fakePool.acquire = async () => {
+    fakePool.available = 0;
+    return { isValidAsync: async () => true };
+  };
+  fakePool.release = async () => {
+    await Promise.resolve();
+    fakePool.available = 1;
+    released += 1;
+  };
   fakePool.drain = async () => { drained = true; };
   fakePool.clear = async () => { cleared = true; };
   fakePool.destroy = async () => {};
   const { RED, registered } = makeNodeRed();
   const rk = kit.init(RED, { domain: 'snowflake', settingsType: 'redkern-snowflake-config' });
   const metrics = new Metrics();
-  registerConfig(RED, rk, { createPool: () => fakePool }, metrics);
+  let poolOptions;
+  registerConfig(RED, rk, {
+    createPool: (_connectionOptions, options) => {
+      poolOptions = options;
+      return fakePool;
+    }
+  }, metrics);
   const config = registered.get('redkern-snowflake-config').constructor;
   const node = new config({
     id: 'snowflake-config', account: 'https://org-account.snowflakecomputing.com', username: 'service',
-    authMethod: 'keypair', keySource: 'credentials', max: 4, min: 0,
+    authMethod: 'keypair', keySource: 'credentials', max: 4, min: 0, idleTimeoutMs: 6000000,
     credentials: { privateKey }
   });
   await node.ready;
   assert.equal(released, 1);
+  assert.equal(poolOptions.idleTimeoutMillis, 6000000);
   assert.equal(node.settings.account, 'org-account');
   assert.match(node.fingerprint, /^SHA256:/);
   assert.equal(node.redactText(`driver echoed ${node.signingKey}`), 'driver echoed [REDACTED]');
   const acquired = await node.acquire();
   assert.match(metrics.exposition(), /redkern_snowflake_pool_connections\{config="snowflake-config",state="in_use"\} 1/);
+  assert.match(metrics.exposition(), /redkern_snowflake_pool_connections\{config="snowflake-config",state="idle"\} 0/);
   await node.release(acquired);
   assert.match(metrics.exposition(), /redkern_snowflake_pool_connections\{config="snowflake-config",state="in_use"\} 0/);
+  assert.match(metrics.exposition(), /redkern_snowflake_pool_connections\{config="snowflake-config",state="idle"\} 1/);
   await closeNode(node);
   assert.equal(drained, true);
   assert.equal(cleared, true);
@@ -843,6 +860,8 @@ test('Snowpipe REST uses bearer JWT, idempotent retry IDs, polls history, and cl
   const originalFetch = globalThis.fetch;
   const requests = [];
   let postedFile;
+  let historyStatus = 'LOADED';
+  let insertStatus = 200;
   globalThis.fetch = async (url, options = {}) => {
     const request = { url: String(url), options };
     requests.push(request);
@@ -851,14 +870,15 @@ test('Snowpipe REST uses bearer JWT, idempotent retry IDs, polls history, and cl
       const file = JSON.parse(options.body).files[0];
       postedFile ||= file.path;
       assert.equal(file.path, postedFile);
+      if (insertStatus !== 200) return { ok: false, status: insertStatus, json: async () => ({ message: 'not authorized' }) };
       const postAttempt = requests.filter(({ url: item }) => item.includes('/insertFiles')).length;
-      if (postAttempt === 1) return { ok: false, status: 429, json: async () => ({ message: 'retry' }) };
+      if (postAttempt === 1 && historyStatus === 'LOADED') return { ok: false, status: 429, json: async () => ({ message: 'retry' }) };
       return { ok: true, status: 200, json: async () => ({ requestId: new URL(request.url).searchParams.get('requestId'), status: 'success' }) };
     }
     return {
       ok: true,
       status: 200,
-      json: async () => ({ files: [{ path: postedFile, status: 'LOADED', rowsInserted: 1, errorsSeen: 0 }] })
+      json: async () => ({ files: [{ path: postedFile, status: historyStatus, rowsInserted: 1, errorsSeen: historyStatus === 'LOADED' ? 0 : 1 }] })
     };
   };
 
@@ -873,6 +893,24 @@ test('Snowpipe REST uses bearer JWT, idempotent retry IDs, polls history, and cl
     assert.equal(new URL(posts[0].url).searchParams.get('requestId'), new URL(posts[1].url).searchParams.get('requestId'));
     assert.equal(sqlStatements.length, 2);
     assert.equal(sqlStatements[0], sqlStatements[1]);
+    assert.deepEqual(await readdir(tmpDir), []);
+    for (const status of ['LOAD_FAILED', 'PARTIALLY_LOADED']) {
+      historyStatus = status;
+      requests.length = 0;
+      postedFile = undefined;
+      const failed = await deliver(node, { payload: [{ id: 2 }] });
+      assert.equal(failed.sent[0][0], null);
+      assert.equal(failed.sent[0][1].error.code, 'SNOWFLAKE_LOAD_FAILED');
+      assert.match(failed.sent[0][1].error.message, new RegExp(status));
+      assert.equal(requests.filter(({ url }) => url.includes('/insertFiles')).length, 1);
+      assert.deepEqual(await readdir(tmpDir), []);
+    }
+    insertStatus = 401;
+    requests.length = 0;
+    postedFile = undefined;
+    const denied = await deliver(node, { payload: [{ id: 3 }] });
+    assert.equal(denied.sent[0][1].error.code, 'SNOWFLAKE_HTTP_401');
+    assert.equal(requests.length, 1);
     assert.deepEqual(await readdir(tmpDir), []);
   } finally {
     globalThis.fetch = originalFetch;

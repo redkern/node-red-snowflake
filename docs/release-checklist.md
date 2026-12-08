@@ -2,8 +2,19 @@
 
 The package stays on an alpha version until every required acceptance gate below is evidenced. Do not publish `1.0.0` by setting `ENABLE_NPM_PUBLISH` before the production gates are complete.
 
+Current deployment acceptance scope (2026-12-08): Docker, key-pair
+authentication, and new flows. EKS/WIF and production legacy-flow migration are
+outside this scope, not passed. Supported-runtime checks and the real idle soak
+have passed; unresolved image/OS findings and release-commit CI remain open.
+See [docker-deployment.md](docker-deployment.md).
+
 ## Repository gates
 
+- [ ] Re-run the hosted CI matrix on the release commit after restoring the lockfile. On 2026-11-28 a clean `npm ci` and `npm test` passed locally on macOS with Node.js 26; live Snowflake and NFR tests were skipped.
+- [x] Local checks with Kit 1.5.0 and Snowflake SDK 3.4.1 on Node 26 (2026-12-07): 58 tests passed, live tests skipped; mock query p99 0.268 ms and memory benchmarks passed. This does not replace Node 22/24 CI or live Snowflake tests.
+- [x] Local release checks after live fixes (2026-12-08) on Node 22.23.5 and 24.23.0: 59 default-suite checks passed on each (15 environment/benchmark skips), plus both explicit NFR benchmarks; editor, requirement IDs and package checks passed. Mock query p99 was 0.293/0.562 ms; Latin/Cyrillic heap ratios were 2.206x/2.242x, below 2.5x, with retained heap below 5%.
+- [x] Expanded-suite release checks (2026-12-08) on Node 22.23.5 and 24.23.0: 59 passed, 0 failed, 18 environment/benchmark skips on each; explicit memory/performance benchmarks and editor/requirement/package checks passed. Node 22 additionally passed the idle-timeout regression in the full gate; Node 24 passed it in all 20 targeted runtime tests.
+- [x] Final pool-metric/lifecycle release checks (2026-12-08) on Node 22.23.5 and 24.23.0: 59 passed, 0 failed, 21 environment/benchmark skips on each; explicit NFR benchmarks and editor/requirement/package gates passed. Mock query p99 was 0.748/0.248 ms; Latin/Cyrillic heap ratios were 2.206x/2.242x, with retained heap below 5%.
 - [x] Node.js 22 and 24 unit suites.
 - [x] Node-RED 4.1.16 and 5.0.8 runtime smoke on Node.js 22; all three nodes registered and custom SVG routes returned 200.
 - [x] Unit/runtime tests for key validation, credentials/file/env loading, pool startup/auth/late-acquire/force-close, query retry/error/chunks/deploy cancel, load PUT/COPY retry/result/metrics/limits/cleanup, and mocked Snowpipe JWT/REST/history retry.
@@ -13,34 +24,62 @@ The package stays on an alpha version until every required acceptance gate below
 - [x] Node-RED 4.1.16 and 5.0.8 browser smoke: palette nodes, Query/Load editor tabs and fields, config-node General/Session/Pool/Defaults, and Test connection control verified without deploying temporary flows.
 - [x] 1.0.0-alpha.2 packed tarball runtime smoke on Node 22.23.4 with Node-RED 4.1.18 and 5.0.10: all three node types registered, icon routes 200.
 - [x] alpha.2 tarball smoke on Node 24.22.3 with Node-RED 4.1.18 and 5.0.10 (adminAuth on): three node types, en-US catalog, icons 200, admin test route 401 without auth. Playwright editor smoke on both: palette query/load, Query tabs General/Reliability/Advanced, Load tabs General/Options/Reliability with `inputKind` (default Data) and Snowpipe field toggling, config tabs General/Session/Pool/Defaults with Test connection, `sessionParameters`, `loadFileRoots`. Previous alpha.1 evidence: packed tarball installed in clean Node-RED 4.1.16 and 5.0.8 user directories; runtime/editor, both palette node types, and SVG routes passed on Node 22.23.3 and 24.21.0.
-- [x] Hosted GitHub Actions CI matrix: Node 22/24 × Node-RED 4.1/5, NFR benchmarks (memory, performance) on each Node.js version, and optional snowflake-integration job gated on repository variable. Workflows in `.github/workflows/ci.yml` and `publish.yml`.
+- [x] Hosted GitHub Actions workflow matrix defined: Node 22/24 × Node-RED 4.1/5, NFR benchmarks (memory, performance) on each Node.js version, and optional snowflake-integration job gated on repository variable. Workflows in `.github/workflows/ci.yml` and `publish.yml`; this records configuration, not a successful hosted release-commit run.
 - [x] Live spike suite, WIF runbook and smoke flow, legacy comparison script, publishing guide written (docs/live-spike.md, docs/wif-irsa-runbook.md, docs/legacy-migration-check.md, docs/publishing.md).
 - [x] Local footprint measured: npm tarball 42.4 KB (2026-11-25); local source tree 316 MB (node_modules 314 MB). Snowflake SDK 5.9 MB, kit 232 KB. No deployment-image baseline established yet.
 - [x] `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities for the palette's own tree (snowflake-sdk 3.4.1, kit 1.1.0, lockfile refreshed 2026-11-21). Remaining advisories belong to the Node-RED peer tree (bundled `npm`, `body-parser`, `multer`) and are the host image's responsibility.
-- [ ] Re-run and review `npm audit` against the actual deployment image and its exact Node-RED/runtime dependencies.
+- [ ] Resolve actual deployment-image dependency advisories: after compatible registry tar 7.5.24 the installed runtime reports 38 entries (14 high, 24 moderate), including registry tar and npm's bundled dependencies. An isolated candidate npm audit reports 16. A tar 8 override was removed after its registry extraction API failed compatibility testing. Lower isolated/lockfile counts and a palette-only zero audit do not close this blocker.
+- [x] Complete actual image OS/library scanning locally with Trivy 0.77.0 and networking disabled during analysis. Debian 12 package updates removed all 6 fixable HIGH OS package findings: OS HIGH 22 to 16, MEDIUM 115 to 110; library HIGH 66 to 65. Patched image deployment and real Snowflake acceptance passed.
+- [ ] Resolve or formally review the remaining OS findings: 1 CRITICAL and 16 HIGH with no fixed Debian versions in the scanned database. No suppressions or risk exceptions have been applied.
+- [x] Add and validate Docker CI gates: actual credential-free offline container smoke, no-cache build and a digest-pinned offline Trivy scan rejecting any HIGH/CRITICAL OS/library finding. actionlint 1.7.12 passed. The security gate correctly rejected the patched image's 82 remaining HIGH/CRITICAL package findings; hosted execution remains unverified.
+- [x] Evaluate the separately approved Debian 13 candidate without switching the deployment: offline and real Snowflake/metrics/credential acceptance passed, but the same scan database reported OS 0 CRITICAL / 46 HIGH versus patched Debian 12's 1 CRITICAL / 16 HIGH. Library findings were unchanged. Candidate not promoted; this does not close the vulnerability gate.
+- [x] Palette production dependency audit (2026-12-08): `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities; this excludes the deployment's Node-RED peer tree.
 
 - [x] Pre-production code review (2026-11-21) fixed: load-node arbitrary local file read, `retryTimeout` unit bug, ignored `sessionParameters`, Snowpipe JWT account identifier/expiry, 5xx `PublicError` misuse in admin/metrics routes, pool gauge label collisions, per-acquire factory listeners.
 - [x] Initialize the git repository (2026-11-25), configured for `redkern/node-red-snowflake`. First commit: 51 files, 12995 insertions. GitHub Private Vulnerability Reporting pending push to GitHub.
 
 ## Snowflake account gates
 
-- [ ] SPIKE-2: Run the pinned SDK spike for per-query `QUERY_TAG`, `STATEMENT_TIMEOUT_IN_SECONDS`, `MULTI_STATEMENT_COUNT`, and config `sessionParameters` (e.g. `TIMEZONE`) applied per statement.
-- [ ] SPIKE-1/7/8: Verify key-pair service-user login, key rotation, fingerprint against `DESC USER`, and auth error classification.
-- [ ] Verify WIF login from EKS with IRSA (docs/wif-irsa-runbook.md).
-- [ ] SPIKE-4: Verify array binding threshold and stage binding behavior/privileges.
-- [ ] SPIKE-5/10: Verify PUT/COPY idempotency, CSV/NDJSON formats, all supported stage paths, purge, and cleanup on failure.
-- [ ] SPIKE-6: Verify Snowpipe JWT with both org-account and locator.region account formats, `insertFiles`, duplicate request behavior, load history polling, and failure statuses.
-- [ ] SPIKE-2/3/9: Verify server-side statement timeout, explicit cancellation, redeploy drain/force-close, and long-idle pool borrow.
-- [ ] Verify metrics through the production Prometheus palette and token-protected fallback endpoint.
-- [ ] Compare legacy migration flow outputs on success, SQL error, and empty SQL (docs/legacy-migration-check.md).
+- [x] Read-only live checks (2026-12-07): key-pair login, parameterized SELECT, numeric conversions, query IDs and per-statement TIMEZONE through the config and query nodes passed with SDK 3.4.1 and Kit 1.5.0 on Node 26. This does not replace the remaining spike or WIF gates.
+- [x] SPIKE-2 (2026-12-08): pinned SDK live checks passed for per-query `QUERY_TAG`, server `STATEMENT_TIMEOUT_IN_SECONDS`, `MULTI_STATEMENT_COUNT`, and per-statement `TIMEZONE`.
+- [x] SPIKE-1/7/8: Live login, fingerprint, negative-key classification and login using the already registered second RSA key passed (2026-12-08); no account keys were changed.
+- [ ] Outside Docker/key-pair scope: verify WIF login from EKS with IRSA (docs/wif-irsa-runbook.md).
+- [x] SPIKE-4/11: Array-bind cap rejects an oversized batch; opt-in stage binding creates SYSTEM$BIND and loads the same batch, verified live.
+- [x] SPIKE-5/10/12: Live CSV/NDJSON COPY, idempotency, allowed-file handling, qualified named and table stages, named file format, PURGE and local cleanup passed.
+- [x] SPIKE-6/13: Live Snowpipe JWT for both account identifier formats, duplicate request-ID submissions, LOADED polling and failed-file error routing passed; partial-load routing is additionally unit-tested.
+- [x] SPIKE-2/3: Server-side statement timeout and query-node close cancellation pass; server history confirms cancellation error 604.
+- [x] SPIKE-9 (2026-12-08, Node 24.23.0, SDK 3.4.1): Real 5400-second idle wait passed; the subsequent borrow used the same Snowflake session (`sameSession: true`, `ok: true`). Run completed at 14:33:27 UTC.
+- [x] SPIKE-14/15: Live config-level close cancels the running statement on the server, drains the pool and leaves no active/pooled connections; forced close disconnects an unreleased connection after its drain timeout.
+- [x] SPIKE-16: Live idle/in-use/waiting gauges reflect a saturated pool, queued acquire and completed asynchronous release.
+- [x] Docker acceptance: actual Prometheus palette aggregates Snowflake and runtime metrics with token enforcement; removing it enables the token-protected loopback fallback; exporter restored after the check.
+- [ ] Outside new-flow scope: compare production legacy migration flow outputs on success, SQL error, and empty SQL (docs/legacy-migration-check.md).
+
+Live evidence on 2026-12-08 against `REDKERN_SPIKE.SPIKE` on Node 22.23.5 and 24.23.0 with OCSP checks enabled: 11 checks passed, 0 failed, 2 skipped on each (second-key rotation and long-idle). Confirmed Test connection and fingerprint vs `DESC USER`, numeric/date/variant conversions, INSERT array binds, server timeout and cancellation (history error 604), NDJSON and quoted multiline CSV PUT/COPY, COPY idempotency, local temp cleanup, allowed-file enforcement, and Snowpipe `LOADED` with both locator.region and org-account identifiers. These results do not close broader gates for stage binding, every stage type, purge, production metrics, EKS/WIF, or credentialed hosted CI.
+
+Expanded live suite on Node 24.23.0 (2026-12-08): 15 passed, 0 failed, 1
+skipped (the separately executed 90-minute idle test). This run includes the
+already-registered second key, actual temporary-stage binding, qualified named
+and table stages, named file formats, PURGE, duplicate Snowpipe request IDs and
+terminal failed-file error routing. Docker Prometheus and credential-encryption
+acceptance also passed separately. WIF and hosted CI remain unverified.
+
+Final expanded suite on Node 22.23.5 and 24.23.0: 18 passed, 0 failed, 1
+skipped on each (the separately executed 90-minute idle test). The final runs
+also include config-level drain, forced-close and exact live pool-gauge
+transitions. No account keys or grants were changed.
+
+The separate Node 24.23.0 idle run then passed its single test with no skips or
+failures, after the full 5400-second wait and with the same Snowflake session.
+This closes the idle gate, not the deployment dependency audit or hosted CI.
 
 ## Performance and security gates
 
 - [x] NFR-1: mock query-path p99 below 5 ms on Node 22/24 (re-run 2026-11-21 on Node 22.23.4 with SDK 3.4.1/kit 1.1.0: 0.371 ms); benchmark covers acquire/retry, query streaming, type conversion, tag/execute parameters and msg payload/metadata construction.
 - [x] NFR-2 benchmark: pinned SDK 3.4.1 row streaming/externalization (re-run 2026-11-21 on Node 22.23.4: Latin 2.206×, Cyrillic 2.242×, residual heap 2.15%/0.36%), Latin and Cyrillic profiles, 2.5× cap, 10% regression guard from Node 22 per-profile baselines, and ≤5% retained-heap check after releasing `msg.payload`; Node 22.23.3 and 24.21.0 pass. Blocking CI runs both supported Node majors.
 - [x] Unit-test secret redaction for resolved keys echoed by a mock driver error.
-- [ ] Review real Snowflake driver error text and deployment `flows_cred` policy in the live integration run.
+- [x] Docker credentials policy: secret-mounted credentialSecret encrypts a harmless test password in flows_cred.json; plaintext flow and credentials files do not expose the canary. Real negative-key and load failure errors were observed in the live suite; local unit tests cover resolved-key redaction.
 - [ ] Run the credentialed integration workflow with a dedicated least-privilege service user.
+- [ ] Push an approved release commit and run hosted CI: the GitHub repository is empty and this local repository has no origin configured. No commits, pushes, workflow dispatches or publication were performed for this preparation.
 
 ## Publishing
 

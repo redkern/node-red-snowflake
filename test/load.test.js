@@ -24,6 +24,8 @@ test('uses gzip and skips the generated CSV header by default', async () => {
     const contents = gunzipSync(await readFile(file.filePath)).toString();
     assert.equal(contents, 'id,name\n1,"A, B"\n2,C\n');
     assert.match(buildFileFormat('', 'csv'), /SKIP_HEADER = 1/);
+    assert.match(buildFileFormat('', 'csv'), /FIELD_OPTIONALLY_ENCLOSED_BY = '"'/);
+    assert.match(buildFileFormat('{"TYPE":"CSV","FIELD_OPTIONALLY_ENCLOSED_BY":"\\""}', 'csv'), /FIELD_OPTIONALLY_ENCLOSED_BY = '"'/);
     assert.match(buildFileFormat('', 'ndjson'), /TYPE = JSON/);
   } finally {
     await removeLoadFile(file);

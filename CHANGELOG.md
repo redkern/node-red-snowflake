@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+- Update `@redkern/node-red-kit` to 1.5.0.
+- Include the linked setup and Workload Identity documentation in the npm package.
+- Add a read-only live connection and SELECT check for existing key-pair users.
+- Preserve Base64 padding in public-key fingerprints so Snowpipe JWT issuers match Snowflake.
+- Recognize quoted CSV fields by default and allow `FIELD_OPTIONALLY_ENCLOSED_BY` in custom JSON formats.
+- Use the SDK connection callback to preserve authentication failures in Test connection instead of a later terminated-connection error.
+- Route failed/partial Snowpipe loads to the error output without retrying terminal statuses or non-retryable HTTP 4xx responses.
+- Correct live cancellation observation, array-bind output handling, and idempotency file selection; verify quoted CSV content after COPY.
+- Add a locked, non-root Docker/key-pair deployment with mounted secrets, authenticated editor/metrics and encrypted credentials; document unresolved runtime dependency advisories.
+- Exercise live stage binding, named/table stages, named file formats, purge, Snowpipe duplicate submission and terminal load failure.
+- Allow idle timeouts up to 24 hours so the documented 90-minute acceptance test can retain and re-borrow the same session.
+- Refresh pool gauges after asynchronous release/destroy completes; add live config drain, forced-close and queued-acquire metrics acceptance.
+- Apply Debian security package updates during clean Docker builds and update registry tar to API-compatible 7.5.24.
+- Add isolated offline Docker smoke and CI image scanning that rejects HIGH/CRITICAL findings without uploading the image or suppressing unfixed advisories.
+- Mark Workload Identity authentication experimental in the editor and documentation; existing configurations remain available.
+
 ## 1.0.0-alpha.2
 
 Security:

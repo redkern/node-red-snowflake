@@ -1,5 +1,9 @@
 # Workload Identity (EKS IRSA) acceptance runbook
 
+**Experimental:** Workload Identity for AWS, Azure and GCP has not been
+validated against a live Snowflake account. It is outside the current
+production acceptance scope; this runbook is for staging acceptance.
+
 Goal: prove that the palette logs in to Snowflake from an EKS pod with IRSA and no private key. This needs someone with cluster and IAM access; the steps below are written so they can be handed to DevOps as is.
 
 Background: `snowflake-sdk` requires an explicit `workloadIdentityProvider` for `WORKLOAD_IDENTITY` authentication. Since 1.0.0-alpha.2 the config node sends `AWS` by default (configurable: AWS, AZURE, GCP). The default AWS attestation is a SigV4-signed `GetCallerIdentity` request, which needs no extra IAM permissions. The optional "AWS outbound JWT" mode uses `sts:GetWebIdentityToken` and a Snowflake user with an `ISSUER`.
