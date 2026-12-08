@@ -158,6 +158,10 @@ The snowflake-integration job in `.github/workflows/ci.yml` runs when:
 - All required secrets are configured and non-empty
 - A Linux ARM64 self-hosted runner is online with the `snowflake-egress` label
 
+The local runner used for acceptance is ephemeral and deregisters after one
+job. Set `SNOWFLAKE_INTEGRATION_ENABLED=true` only while a matching runner is
+online; otherwise keep it false to avoid leaving main-branch jobs queued.
+
 ## Troubleshooting
 
 ### "SPIKE-X credentials not configured" (skipped tests)

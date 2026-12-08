@@ -13,11 +13,10 @@ module installation remains disabled. A fresh runtime `npm audit --omit=dev`
 reports 18 advisory entries (8 high, 10 moderate), rooted in Node-RED's
 registry/npm install dependency chain. The installer routes are disabled and
 tested as unreachable, but those dependencies remain unchanged. Hosted
-release-commit CI passed in run 48111775185. Its Snowflake integration rerun
-reached the tests but failed because Snowflake's network policy rejected
-GitHub-hosted runner egress. The workflow is being moved to a disposable
-self-hosted runner with approved egress and restricted to pushes on `main`.
-On 2026-12-08 the Distroless runtime passed local
+release-commit CI, including Snowflake integration, passed for commit `5d60c6d`
+in run 48150896217. The integration used a disposable self-hosted runner with
+approved egress, restricted to pushes on `main`; the runner deregistered after
+the job and the enablement variable is now false. On 2026-12-08 the Distroless runtime passed local
 credentialed key-pair acceptance, including the Node-RED connection test and a
 real bootstrap query against REDKERN_SPIKE.SPIKE. The GitHub integration job
 still needs its repository secrets configured.
@@ -195,7 +194,10 @@ findings in the report. The remaining unwaived OS findings keep CI red.
   package records across four CVEs remain unwaived. Package records are not
   unique CVEs.
 - Registry tar 7.5.24 passed the exact streaming extraction API used by Node-RED.
-- The earlier Debian-based image passed the real Snowflake/metrics/encrypted-
+- Hosted Snowflake integration passed in run 48150896217 on the disposable
+  self-hosted Linux ARM64 runner. Snowpipe-specific tests were skipped because
+  the optional pipe and alternate account secrets are not configured. The
+  earlier Debian-based image passed the real Snowflake/metrics/encrypted-
   credentials acceptance after deployment.
 - The new Distroless runtime passed isolated credentialed acceptance on
   2026-12-08: key-pair connection test verified the expected service role and
@@ -209,8 +211,8 @@ findings in the report. The remaining unwaived OS findings keep CI red.
   7.5.22/7.5.24); all are covered by exact-version exceptions and disabled
   installer routes. No HIGH/CRITICAL OS findings remain. The local
   credential-free smoke passed on arm64, amd64, and ppc64le. Hosted CI passed
-  in run 48111775185. The Snowflake integration rerun failed at the account
-  network-policy boundary; a self-hosted runner path is being prepared.
+  in run 48150896217, including the Snowflake integration suite on the
+  self-hosted runner.
 
 ## Debian 13 candidate assessment
 

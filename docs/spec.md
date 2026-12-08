@@ -7,12 +7,12 @@ The pinned driver is `snowflake-sdk` 3.4.1. Its installed declarations expose ge
 The current deployment acceptance target is Docker, key-pair authentication,
 and new flows. EKS/WIF and production legacy-flow migration remain unverified
 and outside this target. The local Distroless image scan has no unwaived
-HIGH/CRITICAL findings under the scoped tar exception. Hosted CI's regular
-matrix passed for commit `496ad42`; the enabled Snowflake integration rerun
-failed because the account network policy rejected GitHub-hosted runner egress.
-The workflow is being restricted to a Linux ARM64 self-hosted runner with
-approved egress, on pushes to `main` only. Local credentialed acceptance of the
-Distroless runtime passed on 2026-12-08. See
+HIGH/CRITICAL findings under the scoped tar exception. Hosted CI, including the
+Snowflake integration suite on a disposable self-hosted ARM64 runner, passed
+for commit `5d60c6d` (run 48150896217). The workflow uses that runner only on
+pushes to `main`; the enablement variable is false until another runner is
+online. Local credentialed acceptance of the Distroless runtime passed on
+2026-12-08. See
 [docker-deployment.md](docker-deployment.md) for details.
 
 | ID | Status | Evidence or remaining gate |
@@ -77,10 +77,10 @@ Distroless runtime passed on 2026-12-08. See
 | SNF-MIG-2 | Implemented | Function-node replacement steps and legacy fields are documented. |
 | SNF-MIG-3 | Implemented | Link Call timeout responsibility is documented. |
 | SNF-MIG-4 | Implemented | Empty-SQL and SQL-error legacy behavior are constructor-tested: payload/result/error fields and exact node.error contract are preserved. |
-| SNF-OPS-1 | Partial | Engine/peer ranges are defined; Node 22/24 full release gates, clean packed-tarball runtime/editor smokes across Node-RED 4.1.16/5.0.8, and hosted CI matrix run 48111775185 pass. Integration credentials are configured, but the self-hosted runner is not yet registered/online. |
+| SNF-OPS-1 | Partial | Engine/peer ranges are defined; Node 22/24 full release gates, clean packed-tarball runtime/editor smokes, and hosted CI run 48150896217 (including Snowflake integration) pass. Optional Snowpipe/account-format cases remain unconfigured. |
 | SNF-OPS-2 | Implemented | Package checks, requirement traceability, editor validation, and en-US Node-RED message/help catalogs are included in release gates. |
-| SNF-OPS-3 | Partial | Mocked unit tests plus the live spike suite (`test/integration/spike.test.js`, docs/live-spike.md) exist; the hosted suite failed because Snowflake's network policy rejected GitHub-hosted runner egress. A push-only, self-hosted runner path is being prepared. |
-| SNF-OPS-4 | Partial | Live Snowflake key-pair spike, Distroless deployment acceptance and real 90-minute same-session idle soak pass; the local scan gate passes with a time-limited tar exception and regular hosted CI run 48111775185 passes. Raw npm advisories and approved CI runner egress remain open. EKS/WIF is outside the current acceptance target, not passed. |
+| SNF-OPS-3 | Partial | Mocked unit tests and the live spike suite exist; hosted Snowflake integration passed in run 48150896217 on the disposable self-hosted runner. Optional Snowpipe/account-format cases remain unconfigured. |
+| SNF-OPS-4 | Partial | Live Snowflake key-pair spike, Distroless deployment acceptance, hosted integration and the 90-minute same-session idle soak pass; the local scan gate passes with a time-limited tar exception. Raw npm advisories remain. EKS/WIF is outside the current acceptance target, not passed. |
 | SNF-NFR-1 | Implemented | `npm run test:performance` measures actual `k.onInput` dispatch, acquire/retry/query stream/type conversion, query tag/parameters, and `msg.payload`/metadata construction with a mock driver; latest full-gate p99 Node 22.23.3 0.689 ms, Node 24.21.0 0.746 ms against the 5 ms limit. Blocking CI and `prepublishOnly` run it on both majors. |
 | SNF-NFR-2 | Implemented | Pinned `snowflake-sdk` 3.4.1 `Result` → `Chunk.getRows()` JSON parsing → `RowStream.externalizeRow()` benchmark. Limits: 2.5× hard cap; regression cap is 10% over per-profile Node 22 baseline (Latin 2.215×, Cyrillic 2.242×); heap after releasing `msg.payload` must return within 5% of pre-query baseline. Latest Node 22.23.3/24.21.0 runs measured Latin 2.206×/2.205× and Cyrillic 2.242×/2.242×; residual heap was 2.16%/1.76%, respectively (alpha.1, SDK 3.4.0). Re-run on SDK 3.4.1, Node 22.23.4: Latin 2.206×, Cyrillic 2.242×, residual 2.15%/0.36%. Blocking CI and `prepublishOnly` run both profiles. |
 

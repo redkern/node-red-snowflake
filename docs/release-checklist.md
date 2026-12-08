@@ -7,10 +7,10 @@ authentication, and new flows. EKS/WIF and production legacy-flow migration are
 outside this scope, not passed. Supported-runtime checks and the real idle soak
 have passed. The local Distroless image scan is clear of unwaived HIGH/CRITICAL
 findings under the documented tar exception. Hosted CI passed for commit
-`496ad42` (run 48111775185). Its Snowflake integration job was enabled and
-started after configuring repository secrets, but Snowflake rejected the
-GitHub-hosted runner's network egress under the account network policy.
-Local credentialed acceptance of the new Distroless runtime passed on
+`5d60c6d` (run 48150896217), including Snowflake integration on a disposable
+self-hosted ARM64 runner with approved local egress. The one-shot runner
+deregistered after the job; integration is disabled until another runner is
+online. Local credentialed acceptance of the new Distroless runtime passed on
 2026-12-08.
 See [docker-deployment.md](docker-deployment.md).
 
@@ -88,12 +88,12 @@ passed separately in run 48111775185.
 - [x] NFR-2 benchmark: pinned SDK 3.4.1 row streaming/externalization (re-run 2026-11-21 on Node 22.23.4: Latin 2.206×, Cyrillic 2.242×, residual heap 2.15%/0.36%), Latin and Cyrillic profiles, 2.5× cap, 10% regression guard from Node 22 per-profile baselines, and ≤5% retained-heap check after releasing `msg.payload`; Node 22.23.3 and 24.21.0 pass. Blocking CI runs both supported Node majors.
 - [x] Unit-test secret redaction for resolved keys echoed by a mock driver error.
 - [x] Docker credentials policy: secret-mounted credentialSecret encrypts a harmless test password in flows_cred.json; plaintext flow and credentials files do not expose the canary. Real negative-key and load failure errors were observed in the live suite; local unit tests cover resolved-key redaction.
-- [ ] Complete hosted Snowflake integration. Credentials and `SNOWFLAKE_INTEGRATION_ENABLED=true` are configured; run 48111775185 reached the suite, but Snowflake rejected GitHub-hosted runner egress under the account network policy. The workflow now requires a Linux ARM64 self-hosted runner labeled `snowflake-egress` and runs it only on pushes to `main`; the disposable local runner must be online before pushing the workflow update.
+- [x] Hosted Snowflake integration on commit `5d60c6d` (2026-12-08, run 48150896217): the suite passed on a disposable self-hosted Linux ARM64 runner using the locally approved egress. Optional Snowpipe/account-format cases were skipped because `SNOWFLAKE_TEST_PIPE` and `SNOWFLAKE_TEST_ACCOUNT_ALT` are not configured. The one-shot runner deregistered and `SNOWFLAKE_INTEGRATION_ENABLED` is now `false` to prevent future jobs queuing without a runner.
 - [x] Push the approved release-hardening commit and run hosted CI (commit `496ad42`, run 48111775185; all required jobs passed).
 
 ## Publishing
 
 - [ ] Manual first publish to the `next` tag, then configure npm trusted publishing (docs/pre-publishing-checklist.md, docs/publishing.md).
-- [x] Set repository variable `SNOWFLAKE_INTEGRATION_ENABLED=true` and configure the dedicated integration secrets (docs/integration-setup.md); network egress policy still blocks the hosted suite.
+- [x] Configure the dedicated integration secrets and run the suite using the disposable self-hosted runner (run 48150896217). Re-enable `SNOWFLAKE_INTEGRATION_ENABLED` only when a runner labeled `snowflake-egress` is online.
 - [ ] Set `ENABLE_NPM_PUBLISH=true` only for an approved GitHub release after all gates pass.
 - [ ] Publish a release tag matching `package.json`, inspect npm provenance, install the tarball in a clean Node-RED 4.1 and 5 user directory, and verify all three nodes.
