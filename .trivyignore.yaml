@@ -1,0 +1,244 @@
+vulnerabilities:
+  - id: CVE-2026-140118
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140119
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140229
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140230
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140231
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140234
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140235
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140236
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140238
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140239
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140240
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140241
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140242
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140244
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140245
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140246
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140247
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140248
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140249
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140250
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140251
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2026-140252
+    purls: ["pkg:npm/tar@7.5.22", "pkg:npm/tar@7.5.24"]
+    expired_at: 2027-03-08
+    statement: >-
+      The shipped Node-RED 5.0.10 settings disable palette installation and
+      upload, so the authenticated POST /nodes archive/npm installer route is
+      not registered. Runtime dependency auto-install is also disabled. The
+      Docker smoke test asserts these settings and that POST /nodes returns
+      404. This exception is limited to the exact tar versions present in this
+      image and expires for review.
+  - id: CVE-2023-45853
+    purls: ["pkg:deb/debian/zlib1g"]
+    expired_at: 2027-03-08
+    statement: >-
+      Debian Bookworm's tracker says MiniZip is not built from its zlib source
+      package. The reported issue is in MiniZip zipOpenNewFileInZip4_64, not
+      zlib1g; the image has no minizip package or MiniZip library. Re-review
+      when the base distribution changes.
+  - id: CVE-2026-16742
+    purls: ["pkg:deb/debian/libsystemd0", "pkg:deb/debian/libudev1"]
+    expired_at: 2027-03-08
+    statement: >-
+      Debian describes this issue as affecting systemd-homed. The image
+      contains the shared libraries only and has no systemd-homed executable.
+      Re-review when the base distribution or installed systemd components
+      change.
+  - id: CVE-2026-9538
+    purls: ["pkg:deb/debian/perl-base"]
+    expired_at: 2027-03-08
+    statement: >-
+      The issue is in the Perl Archive::Tar module. The image contains
+      perl-base only; Archive::Tar cannot be loaded and its module file is
+      absent. Re-review when the base distribution or Perl packages change.

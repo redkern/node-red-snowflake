@@ -4,54 +4,74 @@ The current acceptance target is Docker, key-pair authentication, and new flows.
 EKS/WIF and migration from a production legacy function flow are outside this
 target; they remain unverified, not passed.
 
-**Not production-approved yet:** the actual deployment dependency audit has 38
-advisory entries (14 high, 24 moderate), including Node-RED registry tar and npm's
-bundled dependencies. The real 90-minute same-session pool-idle test passed.
-Do not treat that result or a healthy container as a cleared dependency audit.
-The offline image scan also retains 1 CRITICAL and 16 HIGH OS package findings;
-none currently have a Debian fixed version in the scanned database.
+**Not production-approved yet:** the non-root Distroless image passes local
+smoke tests and the offline HIGH/CRITICAL Trivy gate on arm64 and amd64. The
+unfiltered scan still reports 43 HIGH package records for `tar` 7.5.22/7.5.24;
+these are covered only by the exact-version, time-limited exception below while
+module installation remains disabled. A fresh runtime `npm audit --omit=dev`
+reports 18 advisory entries (8 high, 10 moderate), rooted in Node-RED's
+registry/npm install dependency chain. The installer routes are disabled and
+tested as unreachable, but those dependencies remain unchanged. The new
+Distroless image has not yet had credentialed Snowflake acceptance or hosted
+release-commit CI; those remain required before production approval.
 
 ## Image
 
 Build from the source checkout; the npm palette package does not install these
 Docker deployment assets into Node-RED.
 
-The root Dockerfile uses an immutable Node 24.23.0 Debian image and a separate
-[deployment lockfile](../docker/package-lock.json). Node-RED 5.0.10,
+The root Dockerfile builds on an immutable Node 24.23.0 Debian image and a
+separate [deployment lockfile](../docker/package-lock.json), then copies only
+the app, Node runtime, and runtime libraries into digest-pinned Distroless
+`cc-debian12` images for amd64, arm64, and ppc64le. Node-RED 5.0.10,
 Prometheus 1.0.1, and the local Snowflake palette are installed with `npm ci`.
-The image contains no Snowflake keys, editor password, metrics tokens, or
-credential-encryption key.
+The builder installs the current Debian security `libssl3` and copies its
+runtime files and matching package metadata into the final image. The runtime
+contains no shell
+or package manager. The image contains no Snowflake keys, editor password,
+metrics tokens, or credential-encryption key.
 
-The base image remains digest-pinned, but builds apply available Debian 12
-package updates. Release builds must bypass the layer cache to fetch those
-updates. OS package versions can consequently change between builds; record
-the resulting image ID and scan report for each release.
+Both builder and runtime bases are digest-pinned. Release builds must bypass
+the layer cache to fetch current Debian security updates. OS package versions
+can consequently change between builds; record the resulting image ID and scan
+report for each release.
 
 The deployment uses scoped overrides for Node-RED's `ws` (7.5.14), registry tar
-(7.5.24), and npm CLI (12.2.3). The registry invokes npm as a CLI; its version
-command and actual Node-RED startup/deploy were tested. The isolated candidate
-npm audit reported 16 entries, but the deployed runtime reports 38,
-including additional transitive advisory propagation. The installed-image
-result is the release blocker; a lockfile-only count cannot clear it.
-Root npm overrides do not replace dependencies bundled inside npm; no manual
-rewriting or removal of those packages is used to conceal the remaining audit.
+(7.5.24), and npm CLI (12.2.3). The registry package still depends on npm and
+resolves its package metadata at startup. With installation disabled,
+Node-RED's startup check returns before spawning npm; the admin middleware also
+blocks package install/removal routes. The latest local runtime audit reports 18 entries (8 high, 10 moderate).
+These raw audit results remain visible; lockfile-only counts and route
+restrictions do not repair the dependencies. Root npm overrides do not replace
+dependencies bundled inside npm.
 
 The registry's tar dependency stays on its supported 7.x API. A tested upgrade
 to tar 8.1.5 broke the registry's `tar.x(...).on(...).end(buffer)` extraction
-contract and was removed. Its lower audit count is not a valid fix. Runtime
-palette installation and archive upload remain disabled, but this mitigation
-does not waive the open dependency gate. The completed OS scan still has
-unresolved findings, and hosted release-commit CI is also required.
+contract and was removed. Its lower audit count is not a valid fix.
+Node-RED 5.0.10 does not register its authenticated `POST /nodes` installer
+route when `externalModules.palette.allowInstall` is false; archive upload and
+runtime dependency auto-install are also disabled. Docker admin middleware
+also returns 404 for POST and DELETE under `/nodes`, preventing both package
+installation and npm-based removal through the admin API. The Docker smoke
+test verifies the settings and both authenticated routes return 404.
+The exact tar 7.5.22/7.5.24 findings therefore have a version-scoped,
+time-limited Trivy exception in [`.trivyignore.yaml`](../.trivyignore.yaml).
+Any change that enables module installation invalidates that exception.
 
-Two OS findings need further image-specific review rather than automatic
-suppression. Debian's [CVE-2023-45853 tracker](https://security-tracker.debian.org/tracker/CVE-2023-45853)
-states that the affected MiniZip component is not built from Bookworm's zlib;
-the acceptance image has `zlib1g` but no installed MiniZip package.
+The same file records narrowly scoped exceptions for three verified
+component-level false positives: Debian Bookworm zlib does not build MiniZip,
+the image lacks `systemd-homed`, and it lacks Perl `Archive::Tar`. Each exception
+expires for review. The former Debian-image HIGH OS findings (gzip,
+ncurses/infocmp, util-linux/mount, and libacl) are no longer in the runtime
+image. Local arm64 and amd64 scans have no unwaived HIGH or CRITICAL findings;
+the only raw HIGH records are the exact `tar` versions covered above. Hosted
+release-commit CI must still pass. Evidence: Debian's
+[CVE-2023-45853 tracker](https://security-tracker.debian.org/tracker/CVE-2023-45853)
+states that MiniZip is not built from Bookworm's zlib;
 [CVE-2026-16742](https://security-tracker.debian.org/tracker/CVE-2026-16742)
-concerns systemd-homed; the acceptance image lacks the systemd-homed binary.
-These observations are limited to the inspected image and do not establish that
-all other packages or execution paths are unaffected. The current CI gate
-still rejects both findings and no exception has been approved.
+affects systemd-homed, absent from the image; and
+[CVE-2026-9538](https://security-tracker.debian.org/tracker/CVE-2026-9538)
+affects Perl Archive::Tar, which is not installed.
 
 ## Private configuration
 
@@ -139,9 +159,10 @@ or use Snowflake keys. It does not replace credentialed Snowflake acceptance.
 The CI Docker job builds without cache, runs this smoke, then uses
 digest-pinned Trivy 0.77.0. Only its public database download has network access;
 the actual image scan runs with `--network none`, with no project/SBOM upload.
-The gate rejects any HIGH or CRITICAL OS/library finding, including unfixed
-findings, and retains its JSON report. It was verified locally to reject the
-current image; it is deliberately not a green release gate yet.
+The gate rejects every HIGH or CRITICAL OS/library finding except the
+version-/package-scoped, expiring, evidence-backed entries in
+[`.trivyignore.yaml`](../.trivyignore.yaml); `--show-suppressed` retains those
+findings in the report. The remaining unwaived OS findings keep CI red.
 
 ## Verified on 2026-12-08
 
@@ -152,23 +173,30 @@ current image; it is deliberately not a green release gate yet.
   and serves metrics with its token; the exporter was restored afterward.
 - A disconnected test node's harmless password canary was encrypted in
   `flows_cred.json` and absent from plaintext flow files; the node was removed.
-- Container runs as `node`, with a read-only root filesystem and loopback-only
+- Container runs as UID 1000, with a read-only root filesystem and loopback-only
   published ports.
 - The final palette live suites on Node 22.23.5 and 24.23.0 passed 18 checks
   each, with only the separately executed idle soak skipped. Config drain,
   forced-close disconnection and exact idle/in-use/waiting pool gauges passed.
 - The separate Node 24.23.0 / SDK 3.4.1 idle test passed after the full
   5400-second wait, reusing the same Snowflake session (completed 14:33:27 UTC).
-- Offline Trivy scan on linux/arm64, Debian 12.15: OS HIGH findings fell from
-  22 to 16, and MEDIUM from 115 to 110 after package updates. All six
-  fixable OS HIGH package findings were removed; 1 CRITICAL and 16 HIGH
-  remain without fixed versions. Library HIGH findings fell from 66 to 65.
-  These are package/advisory findings, not counts of unique CVEs.
+- Historical Debian-based image scan on linux/arm64, Debian 12.15: before exceptions, the raw
+  report had 1 CRITICAL and 16 HIGH OS package findings, plus 65 HIGH findings
+  for three copies of `tar`. The scoped exceptions suppressed the 22 tar CVEs
+  and four confirmed component-level OS false-positive records; 13 HIGH OS
+  package records across four CVEs remain unwaived. Package records are not
+  unique CVEs.
 - Registry tar 7.5.24 passed the exact streaming extraction API used by Node-RED.
-- The patched image passed both the isolated offline smoke on Node 24 and
-  the real Snowflake/metrics/encrypted-credentials acceptance after deployment.
-- CI workflow passed actionlint 1.7.12. The local HIGH/CRITICAL security gate
-  returned the expected failure with 82 findings; no exclusions were applied.
+- The earlier Debian-based image passed the real Snowflake/metrics/encrypted-
+  credentials acceptance after deployment. This does not substitute for
+  credentialed acceptance of the new Distroless runtime.
+- The updated local Trivy 0.77.0 scans on arm64 and amd64 passed the HIGH/
+  CRITICAL gate for the production Dockerfile. Without the ignore file, both
+  reports contain 43 HIGH `tar` package records (22 CVEs across versions
+  7.5.22/7.5.24); all are covered by exact-version exceptions and disabled
+  installer routes. No HIGH/CRITICAL OS findings remain. The local
+  credential-free smoke passed on both architectures. Hosted validation and
+  credentialed Snowflake acceptance of this Distroless runtime remain pending.
 
 ## Debian 13 candidate assessment
 
@@ -180,11 +208,12 @@ Snowflake query, Prometheus/fallback and credential-encryption acceptance.
 The working deployment was not switched.
 
 Scanning Debian 13.8 with the same offline database reported no OS CRITICAL
-findings but 46 HIGH, compared with 1 CRITICAL and 16 HIGH in patched Debian
-12.15. Library findings were unchanged at 65 HIGH and 13 MEDIUM. The newer OS
-therefore does not clear the security gate and adds unresolved HIGH package
-findings; it was not promoted. These are findings per package/advisory, not
-unique CVE counts or a completed exploitability/risk assessment.
+findings but 46 HIGH, compared with 1 CRITICAL and 16 HIGH in the earlier
+patched Debian 12.15 image. Library findings were unchanged at 65 HIGH and 13
+MEDIUM. That candidate was not promoted; the production Dockerfile now uses
+the lower-finding, locally verified Distroless Debian 12 runtime. These are
+findings per package/advisory, not unique CVE counts or a completed
+exploitability/risk assessment.
 
 Remaining release blockers must be tracked in [release-checklist.md](release-checklist.md);
 none are waived by this deployment example.

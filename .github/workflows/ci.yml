@@ -68,10 +68,12 @@ jobs:
             --mount "type=bind,source=$RUNNER_TEMP/trivy-cache,target=/root/.cache/trivy" \
             --mount "type=bind,source=$RUNNER_TEMP/image-scan/image.tar,target=/image.tar,readonly" \
             --mount "type=bind,source=$RUNNER_TEMP/image-scan,target=/reports" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/.trivyignore.yaml,target=/trivyignore.yaml,readonly" \
             aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --input /image.tar --scanners vuln --offline-scan \
             --skip-db-update --skip-java-db-update --timeout 10m \
-            --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/trivy.json
+            --severity HIGH,CRITICAL --ignorefile /trivyignore.yaml --show-suppressed \
+            --exit-code 1 --format json --output /reports/trivy.json
       - name: Upload image vulnerability report
         if: always()
         uses: actions/upload-artifact@v4

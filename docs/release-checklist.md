@@ -5,7 +5,9 @@ The package stays on an alpha version until every required acceptance gate below
 Current deployment acceptance scope (2026-12-08): Docker, key-pair
 authentication, and new flows. EKS/WIF and production legacy-flow migration are
 outside this scope, not passed. Supported-runtime checks and the real idle soak
-have passed; unresolved image/OS findings and release-commit CI remain open.
+have passed. The local Distroless image scan is clear of unwaived HIGH/CRITICAL
+findings under the documented tar exception; credentialed acceptance of this
+runtime and release-commit CI remain open.
 See [docker-deployment.md](docker-deployment.md).
 
 ## Repository gates
@@ -26,12 +28,13 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] alpha.2 tarball smoke on Node 24.22.3 with Node-RED 4.1.18 and 5.0.10 (adminAuth on): three node types, en-US catalog, icons 200, admin test route 401 without auth. Playwright editor smoke on both: palette query/load, Query tabs General/Reliability/Advanced, Load tabs General/Options/Reliability with `inputKind` (default Data) and Snowpipe field toggling, config tabs General/Session/Pool/Defaults with Test connection, `sessionParameters`, `loadFileRoots`. Previous alpha.1 evidence: packed tarball installed in clean Node-RED 4.1.16 and 5.0.8 user directories; runtime/editor, both palette node types, and SVG routes passed on Node 22.23.3 and 24.21.0.
 - [x] Hosted GitHub Actions workflow matrix defined: Node 22/24 × Node-RED 4.1/5, NFR benchmarks (memory, performance) on each Node.js version, and optional snowflake-integration job gated on repository variable. Workflows in `.github/workflows/ci.yml` and `publish.yml`; this records configuration, not a successful hosted release-commit run.
 - [x] Live spike suite, WIF runbook and smoke flow, legacy comparison script, publishing guide written (docs/live-spike.md, docs/wif-irsa-runbook.md, docs/legacy-migration-check.md, docs/publishing.md).
-- [x] Local footprint measured: npm tarball 42.4 KB (2026-11-25); local source tree 316 MB (node_modules 314 MB). Snowflake SDK 5.9 MB, kit 232 KB. No deployment-image baseline established yet.
+- [x] Local footprint measured: npm tarball 42.4 KB (2026-11-25); local source tree 316 MB (node_modules 314 MB). Snowflake SDK 5.9 MB, kit 232 KB. Distroless runtime image: 96.6 MB arm64, 97.1 MB amd64.
 - [x] `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities for the palette's own tree (snowflake-sdk 3.4.1, kit 1.1.0, lockfile refreshed 2026-11-21). Remaining advisories belong to the Node-RED peer tree (bundled `npm`, `body-parser`, `multer`) and are the host image's responsibility.
-- [ ] Resolve actual deployment-image dependency advisories: after compatible registry tar 7.5.24 the installed runtime reports 38 entries (14 high, 24 moderate), including registry tar and npm's bundled dependencies. An isolated candidate npm audit reports 16. A tar 8 override was removed after its registry extraction API failed compatibility testing. Lower isolated/lockfile counts and a palette-only zero audit do not close this blocker.
-- [x] Complete actual image OS/library scanning locally with Trivy 0.77.0 and networking disabled during analysis. Debian 12 package updates removed all 6 fixable HIGH OS package findings: OS HIGH 22 to 16, MEDIUM 115 to 110; library HIGH 66 to 65. Patched image deployment and real Snowflake acceptance passed.
-- [ ] Resolve or formally review the remaining OS findings: 1 CRITICAL and 16 HIGH with no fixed Debian versions in the scanned database. No suppressions or risk exceptions have been applied.
-- [x] Add and validate Docker CI gates: actual credential-free offline container smoke, no-cache build and a digest-pinned offline Trivy scan rejecting any HIGH/CRITICAL OS/library finding. actionlint 1.7.12 passed. The security gate correctly rejected the patched image's 82 remaining HIGH/CRITICAL package findings; hosted execution remains unverified.
+- [x] Bound the registry tar findings with a time-limited, exact-version Trivy exception: the new pinned Distroless runtime has no unwaived HIGH/CRITICAL findings in local arm64 or amd64 scans. Its unfiltered scan contains 43 HIGH records for 22 CVEs affecting only tar 7.5.22/7.5.24. Node-RED's installer route is disabled and the smoke test verifies authenticated POST/DELETE `/nodes` return 404. A tar 8 override was removed after its registry extraction API failed compatibility testing. This is a risk exception, not a package fix.
+- [ ] Reassess the raw deployment `npm audit --omit=dev` report (currently 18 entries: 8 high, 10 moderate) before the exception expires on 2027-03-08 or if any module-install route is enabled. Current HIGH dependency paths are rooted in the disabled registry/npm installation path; keep the route restrictions and regression tests in place.
+- [x] Historical Debian-based image scan with Trivy 0.77.0: package updates removed six fixable HIGH OS findings (OS HIGH 22 to 16, MEDIUM 115 to 110; library HIGH 66 to 65), but other findings remained. That image passed real Snowflake acceptance and was later replaced because the remaining scan findings blocked release.
+- [x] Resolve the former Debian runtime OS findings by promoting the locally validated Distroless runtime in the root Dockerfile. Offline Trivy 0.77.0 scans on arm64 and amd64 report no unwaived HIGH/CRITICAL findings.
+- [x] Validate Docker gates locally: no-cache build, credential-free offline container smoke, and digest-pinned offline Trivy scan with exact package/version exceptions. The smoke and scan pass on arm64 and amd64; hosted execution of the updated workflow remains pending.
 - [x] Evaluate the separately approved Debian 13 candidate without switching the deployment: offline and real Snowflake/metrics/credential acceptance passed, but the same scan database reported OS 0 CRITICAL / 46 HIGH versus patched Debian 12's 1 CRITICAL / 16 HIGH. Library findings were unchanged. Candidate not promoted; this does not close the vulnerability gate.
 - [x] Palette production dependency audit (2026-12-08): `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities; this excludes the deployment's Node-RED peer tree.
 
@@ -79,7 +82,7 @@ This closes the idle gate, not the deployment dependency audit or hosted CI.
 - [x] Unit-test secret redaction for resolved keys echoed by a mock driver error.
 - [x] Docker credentials policy: secret-mounted credentialSecret encrypts a harmless test password in flows_cred.json; plaintext flow and credentials files do not expose the canary. Real negative-key and load failure errors were observed in the live suite; local unit tests cover resolved-key redaction.
 - [ ] Run the credentialed integration workflow with a dedicated least-privilege service user.
-- [ ] Push an approved release commit and run hosted CI: the GitHub repository is empty and this local repository has no origin configured. No commits, pushes, workflow dispatches or publication were performed for this preparation.
+- [ ] Push the approved release-hardening commit and run hosted CI; hosted validation of these changes is still pending.
 
 ## Publishing
 

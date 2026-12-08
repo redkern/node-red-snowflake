@@ -30,6 +30,13 @@ module.exports = {
     palette: { allowInstall: false, allowUpdate: false, allowUpload: false },
     modules: { allowInstall: false }
   },
+  httpAdminMiddleware: (req, res, next) => {
+    const isPackageMutation = req.method === 'POST' || req.method === 'DELETE';
+    if (isPackageMutation && /^\/nodes(?:\/|$)/.test(req.path)) {
+      return res.sendStatus(404);
+    }
+    next();
+  },
   editorTheme: { projects: { enabled: false } },
   logging: { console: { level: 'info', metrics: false, audit: true } }
 };

@@ -6,14 +6,16 @@ The pinned driver is `snowflake-sdk` 3.4.1. Its installed declarations expose ge
 
 The current deployment acceptance target is Docker, key-pair authentication,
 and new flows. EKS/WIF and production legacy-flow migration remain unverified
-and outside this target. See [docker-deployment.md](docker-deployment.md) for
-the reproducible deployment and remaining audit/CI release blockers.
+and outside this target. The local Distroless image scan has no unwaived
+HIGH/CRITICAL findings under the scoped tar exception; hosted CI and
+credentialed acceptance of this runtime remain open. See
+[docker-deployment.md](docker-deployment.md) for details.
 
 | ID | Status | Evidence or remaining gate |
 |---|---|---|
 | SNF-ARCH-1 | Partial | Three node types are registered; palette currently ships in alpha. |
 | SNF-ARCH-2 | Implemented | Config-owned pool, startup probe and acquire queue timeout are implemented; live config close cancels a running query and drains/disconnects the pool, and forced close destroys an unreleased connection (2026-12-08). |
-| SNF-ARCH-3 | Partial | `snowflake-sdk` 3.4.1 and kit 1.5.0 are pinned; live key-pair/query/PUT/COPY/Snowpipe and already-registered second-key login pass (2026-12-08). Docker runtime acceptance and the real 90-minute same-session idle test pass; deployment audit remains open. |
+| SNF-ARCH-3 | Partial | `snowflake-sdk` 3.4.1 and kit 1.5.0 are pinned; live key-pair/query/PUT/COPY/Snowpipe and already-registered second-key login pass (2026-12-08). Docker smoke and the real 90-minute same-session idle test pass; the local Distroless scan gate passes with the scoped tar exception, but raw npm advisories and credentialed acceptance of the new runtime remain open. |
 | SNF-ARCH-4 | Implemented | Query/load concurrency follows pool max and startup readiness is timeout-bounded; separate-pool guidance is in README. |
 | SNF-ARCH-5 | Implemented | `POST /redkern/snowflake/test` is registered with `redkern.snowflake.write` permission and JSON-only kit handling. |
 | SNF-ARCH-6 | Partial | Global WARN logger, no file logger, OCSP enabled; driver-level customization is not exposed. |
@@ -74,7 +76,7 @@ the reproducible deployment and remaining audit/CI release blockers.
 | SNF-OPS-1 | Partial | Engine/peer ranges are defined; Node 22/24 full release gates and clean packed-tarball runtime/editor smokes across Node-RED 4.1.16/5.0.8 pass locally; hosted GitHub Actions matrix evidence remains. |
 | SNF-OPS-2 | Implemented | Package checks, requirement traceability, editor validation, and en-US Node-RED message/help catalogs are included in release gates. |
 | SNF-OPS-3 | Partial | Mocked unit tests plus the live spike suite (`test/integration/spike.test.js`, docs/live-spike.md) exist; CI job runs it with secrets and uploads `spike-report.json`; secrets not yet configured. |
-| SNF-OPS-4 | Partial | Live Snowflake key-pair spike, Docker deployment acceptance and real 90-minute same-session idle soak pass; deployment audit remains open. EKS/WIF is outside the current acceptance target, not passed. |
+| SNF-OPS-4 | Partial | Live Snowflake key-pair spike, Docker deployment acceptance and real 90-minute same-session idle soak pass; the local Distroless scan gate passes with a time-limited tar exception, while raw npm advisories and hosted CI remain open. EKS/WIF is outside the current acceptance target, not passed. |
 | SNF-NFR-1 | Implemented | `npm run test:performance` measures actual `k.onInput` dispatch, acquire/retry/query stream/type conversion, query tag/parameters, and `msg.payload`/metadata construction with a mock driver; latest full-gate p99 Node 22.23.3 0.689 ms, Node 24.21.0 0.746 ms against the 5 ms limit. Blocking CI and `prepublishOnly` run it on both majors. |
 | SNF-NFR-2 | Implemented | Pinned `snowflake-sdk` 3.4.1 `Result` → `Chunk.getRows()` JSON parsing → `RowStream.externalizeRow()` benchmark. Limits: 2.5× hard cap; regression cap is 10% over per-profile Node 22 baseline (Latin 2.215×, Cyrillic 2.242×); heap after releasing `msg.payload` must return within 5% of pre-query baseline. Latest Node 22.23.3/24.21.0 runs measured Latin 2.206×/2.205× and Cyrillic 2.242×/2.242×; residual heap was 2.16%/1.76%, respectively (alpha.1, SDK 3.4.0). Re-run on SDK 3.4.1, Node 22.23.4: Latin 2.206×, Cyrillic 2.242×, residual 2.15%/0.36%. Blocking CI and `prepublishOnly` run both profiles. |
 
@@ -84,11 +86,12 @@ Live key-pair acceptance against REDKERN_SPIKE covers per-statement
 `QUERY_TAG`, `STATEMENT_TIMEOUT_IN_SECONDS`, `MULTI_STATEMENT_COUNT`, array
 binding threshold and temporary-stage binding, `PUT`/`COPY`, named file formats,
 PURGE, Snowpipe REST JWT and failed-file handling. Before approving the current
-Docker target, resolve the dependency audit and remaining OS image findings,
-then run the release-commit CI gates. The OS scan and real idle soak have run;
-the scan is not clean. Docker CI now includes an offline authenticated smoke
-and an offline HIGH/CRITICAL vulnerability gate; its local rejection of the
-current image is verified, not waived.
+Docker target, run credentialed acceptance against the new Distroless runtime
+and hosted release-commit CI. The local arm64/amd64 OS and library scans have
+no unwaived HIGH/CRITICAL findings; 43 raw HIGH tar records are covered by
+exact-version, time-limited exceptions while installer routes are disabled.
+Raw npm audit advisories remain visible and require re-review before enabling
+module installation or when the exception expires.
 WIF on EKS/IRSA requires its own live
 acceptance before expanding support to that deployment. Snowpipe Streaming
 remains outside this package scope.

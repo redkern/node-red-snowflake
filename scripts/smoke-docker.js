@@ -93,6 +93,22 @@ try {
       assert.equal(editor.status, 200);
       const html = await editor.text();
       for (const type of ['redkern-snowflake-query', 'redkern-snowflake-load']) assert.ok(html.includes(type));
+      const settings = await fetch(base + '/settings', { headers });
+      assert.equal(settings.status, 200);
+      const runtimeSettings = await settings.json();
+      assert.equal(runtimeSettings.externalModules.palette.allowInstall, false);
+      assert.equal(runtimeSettings.externalModules.palette.allowUpdate, false);
+      assert.equal(runtimeSettings.externalModules.palette.allowUpload, false);
+      assert.equal(runtimeSettings.externalModules.modules.allowInstall, false);
+      const installModule = await fetch(base + '/nodes', {
+        method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify({ module: 'test-module' })
+      });
+      assert.equal(installModule.status, 404);
+      const removeModule = await fetch(base + '/nodes/test-module', {
+        method: 'DELETE', headers
+      });
+      assert.equal(removeModule.status, 404);
       const test = await fetch(base + '/redkern/snowflake/test', {
         method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
         body: JSON.stringify({ configId: 'missing-config' })
@@ -102,7 +118,7 @@ try {
     })().catch(error => { console.error(error); process.exitCode = 1; });
   `]);
   const [inspect] = JSON.parse(docker(['inspect', name]));
-  assert.equal(inspect.Config.User, 'node');
+  assert.ok(['node', '1000:1000'].includes(inspect.Config.User));
   assert.equal(inspect.HostConfig.ReadonlyRootfs, true);
   assert.equal(inspect.HostConfig.NetworkMode, 'none');
   assert.ok(inspect.HostConfig.CapDrop.includes('ALL'));
@@ -120,4 +136,4 @@ try {
     }
   }
 }
-if (!process.exitCode) console.log(`PASS: ${image}: authenticated editor, palette routes, persisted empty flows, non-root/read-only/offline container`);
+if (!process.exitCode) console.log(`PASS: ${image}: authenticated editor, disabled module installation, palette routes, persisted empty flows, non-root/read-only/offline container`);
