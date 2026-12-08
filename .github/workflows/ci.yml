@@ -83,8 +83,9 @@ jobs:
           if-no-files-found: warn
 
   snowflake-integration:
-    if: ${{ vars.SNOWFLAKE_INTEGRATION_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SNOWFLAKE_INTEGRATION_ENABLED == 'true' }}
+    runs-on: [self-hosted, linux, ARM64, snowflake-egress]
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

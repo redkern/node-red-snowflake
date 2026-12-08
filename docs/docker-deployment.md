@@ -5,15 +5,22 @@ EKS/WIF and migration from a production legacy function flow are outside this
 target; they remain unverified, not passed.
 
 **Not production-approved yet:** the non-root Distroless image passes local
-smoke tests and the offline HIGH/CRITICAL Trivy gate on arm64 and amd64. The
+smoke tests and the offline HIGH/CRITICAL Trivy gate on arm64, amd64, and
+ppc64le. The
 unfiltered scan still reports 43 HIGH package records for `tar` 7.5.22/7.5.24;
 these are covered only by the exact-version, time-limited exception below while
 module installation remains disabled. A fresh runtime `npm audit --omit=dev`
 reports 18 advisory entries (8 high, 10 moderate), rooted in Node-RED's
 registry/npm install dependency chain. The installer routes are disabled and
-tested as unreachable, but those dependencies remain unchanged. The new
-Distroless image has not yet had credentialed Snowflake acceptance or hosted
-release-commit CI; those remain required before production approval.
+tested as unreachable, but those dependencies remain unchanged. Hosted
+release-commit CI passed in run 48111775185. Its Snowflake integration rerun
+reached the tests but failed because Snowflake's network policy rejected
+GitHub-hosted runner egress. The workflow is being moved to a disposable
+self-hosted runner with approved egress and restricted to pushes on `main`.
+On 2026-12-08 the Distroless runtime passed local
+credentialed key-pair acceptance, including the Node-RED connection test and a
+real bootstrap query against REDKERN_SPIKE.SPIKE. The GitHub integration job
+still needs its repository secrets configured.
 
 ## Image
 
@@ -45,9 +52,10 @@ These raw audit results remain visible; lockfile-only counts and route
 restrictions do not repair the dependencies. Root npm overrides do not replace
 dependencies bundled inside npm.
 
-The registry's tar dependency stays on its supported 7.x API. A tested upgrade
-to tar 8.1.5 broke the registry's `tar.x(...).on(...).end(buffer)` extraction
-contract and was removed. Its lower audit count is not a valid fix.
+The registry's tar dependency stays on its supported 7.x API. The patched
+tar 8.0.2 and 8.1.5 releases do not support the registry's
+`tar.x(...).on(...).end(buffer)` extraction contract and were rejected. A
+lower audit count from an incompatible override is not a valid fix.
 Node-RED 5.0.10 does not register its authenticated `POST /nodes` installer
 route when `externalModules.palette.allowInstall` is false; archive upload and
 runtime dependency auto-install are also disabled. Docker admin middleware
@@ -63,9 +71,9 @@ component-level false positives: Debian Bookworm zlib does not build MiniZip,
 the image lacks `systemd-homed`, and it lacks Perl `Archive::Tar`. Each exception
 expires for review. The former Debian-image HIGH OS findings (gzip,
 ncurses/infocmp, util-linux/mount, and libacl) are no longer in the runtime
-image. Local arm64 and amd64 scans have no unwaived HIGH or CRITICAL findings;
+image. Local arm64, amd64, and ppc64le scans have no unwaived HIGH or CRITICAL findings;
 the only raw HIGH records are the exact `tar` versions covered above. Hosted
-release-commit CI must still pass. Evidence: Debian's
+release-commit CI passed in run 48111775185. Evidence: Debian's
 [CVE-2023-45853 tracker](https://security-tracker.debian.org/tracker/CVE-2023-45853)
 states that MiniZip is not built from Bookworm's zlib;
 [CVE-2026-16742](https://security-tracker.debian.org/tracker/CVE-2026-16742)
@@ -188,15 +196,21 @@ findings in the report. The remaining unwaived OS findings keep CI red.
   unique CVEs.
 - Registry tar 7.5.24 passed the exact streaming extraction API used by Node-RED.
 - The earlier Debian-based image passed the real Snowflake/metrics/encrypted-
-  credentials acceptance after deployment. This does not substitute for
-  credentialed acceptance of the new Distroless runtime.
-- The updated local Trivy 0.77.0 scans on arm64 and amd64 passed the HIGH/
+  credentials acceptance after deployment.
+- The new Distroless runtime passed isolated credentialed acceptance on
+  2026-12-08: key-pair connection test verified the expected service role and
+  warehouse, the bootstrap Snowflake query returned a REDKERN_SPIKE result,
+  and the Prometheus endpoint rejected missing authorization and served
+  metrics with its token. The test used a separate container, volume, and
+  loopback ports; the existing deployment was not changed.
+- The updated local Trivy 0.77.0 scans on arm64, amd64, and ppc64le passed the HIGH/
   CRITICAL gate for the production Dockerfile. Without the ignore file, both
-  reports contain 43 HIGH `tar` package records (22 CVEs across versions
+  arm64 and amd64 reports contain 43 HIGH `tar` package records (22 CVEs across versions
   7.5.22/7.5.24); all are covered by exact-version exceptions and disabled
   installer routes. No HIGH/CRITICAL OS findings remain. The local
-  credential-free smoke passed on both architectures. Hosted validation and
-  credentialed Snowflake acceptance of this Distroless runtime remain pending.
+  credential-free smoke passed on arm64, amd64, and ppc64le. Hosted CI passed
+  in run 48111775185. The Snowflake integration rerun failed at the account
+  network-policy boundary; a self-hosted runner path is being prepared.
 
 ## Debian 13 candidate assessment
 

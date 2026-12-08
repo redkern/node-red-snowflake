@@ -6,13 +6,17 @@ Current deployment acceptance scope (2026-12-08): Docker, key-pair
 authentication, and new flows. EKS/WIF and production legacy-flow migration are
 outside this scope, not passed. Supported-runtime checks and the real idle soak
 have passed. The local Distroless image scan is clear of unwaived HIGH/CRITICAL
-findings under the documented tar exception; credentialed acceptance of this
-runtime and release-commit CI remain open.
+findings under the documented tar exception. Hosted CI passed for commit
+`496ad42` (run 48111775185). Its Snowflake integration job was enabled and
+started after configuring repository secrets, but Snowflake rejected the
+GitHub-hosted runner's network egress under the account network policy.
+Local credentialed acceptance of the new Distroless runtime passed on
+2026-12-08.
 See [docker-deployment.md](docker-deployment.md).
 
 ## Repository gates
 
-- [ ] Re-run the hosted CI matrix on the release commit after restoring the lockfile. On 2026-11-28 a clean `npm ci` and `npm test` passed locally on macOS with Node.js 26; live Snowflake and NFR tests were skipped.
+- [x] Hosted CI on release-hardening commit `496ad42` (2026-12-08, run 48111775185): Node 22/24 × Node-RED 4.1/5, NFR memory/performance, and Docker build/smoke/Trivy all passed. Optional Snowflake integration was skipped because repository integration configuration is absent.
 - [x] Local checks with Kit 1.5.0 and Snowflake SDK 3.4.1 on Node 26 (2026-12-07): 58 tests passed, live tests skipped; mock query p99 0.268 ms and memory benchmarks passed. This does not replace Node 22/24 CI or live Snowflake tests.
 - [x] Local release checks after live fixes (2026-12-08) on Node 22.23.5 and 24.23.0: 59 default-suite checks passed on each (15 environment/benchmark skips), plus both explicit NFR benchmarks; editor, requirement IDs and package checks passed. Mock query p99 was 0.293/0.562 ms; Latin/Cyrillic heap ratios were 2.206x/2.242x, below 2.5x, with retained heap below 5%.
 - [x] Expanded-suite release checks (2026-12-08) on Node 22.23.5 and 24.23.0: 59 passed, 0 failed, 18 environment/benchmark skips on each; explicit memory/performance benchmarks and editor/requirement/package checks passed. Node 22 additionally passed the idle-timeout regression in the full gate; Node 24 passed it in all 20 targeted runtime tests.
@@ -30,11 +34,12 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] Live spike suite, WIF runbook and smoke flow, legacy comparison script, publishing guide written (docs/live-spike.md, docs/wif-irsa-runbook.md, docs/legacy-migration-check.md, docs/publishing.md).
 - [x] Local footprint measured: npm tarball 42.4 KB (2026-11-25); local source tree 316 MB (node_modules 314 MB). Snowflake SDK 5.9 MB, kit 232 KB. Distroless runtime image: 96.6 MB arm64, 97.1 MB amd64.
 - [x] `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities for the palette's own tree (snowflake-sdk 3.4.1, kit 1.1.0, lockfile refreshed 2026-11-21). Remaining advisories belong to the Node-RED peer tree (bundled `npm`, `body-parser`, `multer`) and are the host image's responsibility.
-- [x] Bound the registry tar findings with a time-limited, exact-version Trivy exception: the new pinned Distroless runtime has no unwaived HIGH/CRITICAL findings in local arm64 or amd64 scans. Its unfiltered scan contains 43 HIGH records for 22 CVEs affecting only tar 7.5.22/7.5.24. Node-RED's installer route is disabled and the smoke test verifies authenticated POST/DELETE `/nodes` return 404. A tar 8 override was removed after its registry extraction API failed compatibility testing. This is a risk exception, not a package fix.
-- [ ] Reassess the raw deployment `npm audit --omit=dev` report (currently 18 entries: 8 high, 10 moderate) before the exception expires on 2027-03-08 or if any module-install route is enabled. Current HIGH dependency paths are rooted in the disabled registry/npm installation path; keep the route restrictions and regression tests in place.
+- [x] Bound the registry tar findings with a time-limited, exact-version Trivy exception: the new pinned Distroless runtime has no unwaived HIGH/CRITICAL findings in local arm64, amd64, or ppc64le scans. Its arm64 and amd64 unfiltered scans contain 43 HIGH records for 22 CVEs affecting only tar 7.5.22/7.5.24. Node-RED's installer route is disabled and the smoke test verifies authenticated POST/DELETE `/nodes` return 404. Patched tar 8.0.2 and 8.1.5 fail Node-RED's registry extraction API compatibility check. This is a risk exception, not a package fix.
+- [x] Reassessed the raw deployment `npm audit --omit=dev` report (2026-12-08): still 18 entries (8 high, 10 moderate); Node-RED 5.0.10 remains the latest release and tar 7.5.24 the latest 7.x release, with the HIGH paths rooted in the disabled registry/npm installation path. Keep route restrictions and regression tests; re-review before 2027-03-08 or if any module-install route is enabled.
 - [x] Historical Debian-based image scan with Trivy 0.77.0: package updates removed six fixable HIGH OS findings (OS HIGH 22 to 16, MEDIUM 115 to 110; library HIGH 66 to 65), but other findings remained. That image passed real Snowflake acceptance and was later replaced because the remaining scan findings blocked release.
-- [x] Resolve the former Debian runtime OS findings by promoting the locally validated Distroless runtime in the root Dockerfile. Offline Trivy 0.77.0 scans on arm64 and amd64 report no unwaived HIGH/CRITICAL findings.
-- [x] Validate Docker gates locally: no-cache build, credential-free offline container smoke, and digest-pinned offline Trivy scan with exact package/version exceptions. The smoke and scan pass on arm64 and amd64; hosted execution of the updated workflow remains pending.
+- [x] Resolve the former Debian runtime OS findings by promoting the locally validated Distroless runtime in the root Dockerfile. Offline Trivy 0.77.0 scans on arm64, amd64, and ppc64le report no unwaived HIGH/CRITICAL findings.
+- [x] Validate Docker gates locally: no-cache build, credential-free offline container smoke, and digest-pinned offline Trivy scan with exact package/version exceptions. The smoke and scan pass on arm64, amd64, and ppc64le; hosted Docker build, smoke, and scan passed in run 48111775185.
+- [x] Credentialed acceptance of the new Distroless runtime (2026-12-08): isolated container authenticated with key-pair credentials, the connection-test API verified the configured service role/warehouse, the bootstrap query node completed a real read-only SELECT on REDKERN_SPIKE.SPIKE, and token-protected metrics passed. Existing containers were not changed.
 - [x] Evaluate the separately approved Debian 13 candidate without switching the deployment: offline and real Snowflake/metrics/credential acceptance passed, but the same scan database reported OS 0 CRITICAL / 46 HIGH versus patched Debian 12's 1 CRITICAL / 16 HIGH. Library findings were unchanged. Candidate not promoted; this does not close the vulnerability gate.
 - [x] Palette production dependency audit (2026-12-08): `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities; this excludes the deployment's Node-RED peer tree.
 
@@ -64,7 +69,8 @@ skipped (the separately executed 90-minute idle test). This run includes the
 already-registered second key, actual temporary-stage binding, qualified named
 and table stages, named file formats, PURGE, duplicate Snowpipe request IDs and
 terminal failed-file error routing. Docker Prometheus and credential-encryption
-acceptance also passed separately. WIF and hosted CI remain unverified.
+acceptance also passed separately. WIF remains unverified; hosted CI passed in
+run 48111775185, with the optional Snowflake integration job skipped.
 
 Final expanded suite on Node 22.23.5 and 24.23.0: 18 passed, 0 failed, 1
 skipped on each (the separately executed 90-minute idle test). The final runs
@@ -73,7 +79,8 @@ transitions. No account keys or grants were changed.
 
 The separate Node 24.23.0 idle run then passed its single test with no skips or
 failures, after the full 5400-second wait and with the same Snowflake session.
-This closes the idle gate, not the deployment dependency audit or hosted CI.
+This closes the idle gate, not the deployment dependency audit; hosted CI
+passed separately in run 48111775185.
 
 ## Performance and security gates
 
@@ -81,12 +88,12 @@ This closes the idle gate, not the deployment dependency audit or hosted CI.
 - [x] NFR-2 benchmark: pinned SDK 3.4.1 row streaming/externalization (re-run 2026-11-21 on Node 22.23.4: Latin 2.206×, Cyrillic 2.242×, residual heap 2.15%/0.36%), Latin and Cyrillic profiles, 2.5× cap, 10% regression guard from Node 22 per-profile baselines, and ≤5% retained-heap check after releasing `msg.payload`; Node 22.23.3 and 24.21.0 pass. Blocking CI runs both supported Node majors.
 - [x] Unit-test secret redaction for resolved keys echoed by a mock driver error.
 - [x] Docker credentials policy: secret-mounted credentialSecret encrypts a harmless test password in flows_cred.json; plaintext flow and credentials files do not expose the canary. Real negative-key and load failure errors were observed in the live suite; local unit tests cover resolved-key redaction.
-- [ ] Run the credentialed integration workflow with a dedicated least-privilege service user.
-- [ ] Push the approved release-hardening commit and run hosted CI; hosted validation of these changes is still pending.
+- [ ] Complete hosted Snowflake integration. Credentials and `SNOWFLAKE_INTEGRATION_ENABLED=true` are configured; run 48111775185 reached the suite, but Snowflake rejected GitHub-hosted runner egress under the account network policy. The workflow now requires a Linux ARM64 self-hosted runner labeled `snowflake-egress` and runs it only on pushes to `main`; the disposable local runner must be online before pushing the workflow update.
+- [x] Push the approved release-hardening commit and run hosted CI (commit `496ad42`, run 48111775185; all required jobs passed).
 
 ## Publishing
 
 - [ ] Manual first publish to the `next` tag, then configure npm trusted publishing (docs/pre-publishing-checklist.md, docs/publishing.md).
-- [ ] Set repository variable `SNOWFLAKE_INTEGRATION_ENABLED=true` and configure the dedicated integration secrets (docs/integration-setup.md).
+- [x] Set repository variable `SNOWFLAKE_INTEGRATION_ENABLED=true` and configure the dedicated integration secrets (docs/integration-setup.md); network egress policy still blocks the hosted suite.
 - [ ] Set `ENABLE_NPM_PUBLISH=true` only for an approved GitHub release after all gates pass.
 - [ ] Publish a release tag matching `package.json`, inspect npm provenance, install the tarball in a clean Node-RED 4.1 and 5 user directory, and verify all three nodes.

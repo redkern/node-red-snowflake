@@ -153,7 +153,10 @@ Add these in the same location (Secrets and variables > Secrets):
 
 The snowflake-integration job in `.github/workflows/ci.yml` runs when:
 - `SNOWFLAKE_INTEGRATION_ENABLED` is set to `true` in repository variables
-- All secrets are configured and non-empty
+- It is a push to `main` (the job does not run on pull requests because it uses
+  a credentialed self-hosted runner)
+- All required secrets are configured and non-empty
+- A Linux ARM64 self-hosted runner is online with the `snowflake-egress` label
 
 ## Troubleshooting
 
@@ -161,6 +164,17 @@ The snowflake-integration job in `.github/workflows/ci.yml` runs when:
 - Ensure `.env.spike` exists with all required variables
 - Run `echo $SNOWFLAKE_TEST_ACCOUNT` to verify environment variables are loaded
 - For GitHub Actions, verify secrets are added to repository settings
+
+### "Incoming request with IP/Token is not allowed to access Snowflake"
+- The account network policy is rejecting the runner's outbound address; this
+  is not a key-pair or role-grant failure.
+- Prefer a self-hosted GitHub Actions runner with stable egress behind an
+  approved NAT IP. Alternatively, have the Snowflake administrator approve a
+  suitable network-policy change for the runner's egress. GitHub-hosted runner
+  egress addresses can change; do not allow all public IPs.
+- The credentialed integration job requires labels
+  `self-hosted`, `linux`, `ARM64`, and `snowflake-egress`. It is restricted to
+  pushes on `main`; never attach this runner to untrusted pull-request jobs.
 
 ### Authentication failures
 - Verify the private key is valid: `openssl rsa -in snowflake_private_key.pem -check`
