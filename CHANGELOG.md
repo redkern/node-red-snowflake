@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## 1.0.1 - 2026-12-09
+
+- Add importable query and load example flows and include them in the npm package.
+- Update `@redkern/node-red-kit` to 1.5.1.
+
 ## 1.0.0 - 2026-12-09
 
 - Scope: key-pair authentication and new flows; Workload Identity is experimental.

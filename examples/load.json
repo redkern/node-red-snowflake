@@ -1,0 +1,111 @@
+[
+  {
+    "id": "snowflake-load-example",
+    "type": "tab",
+    "label": "Snowflake load example",
+    "disabled": false,
+    "info": "Create the internal stage and target table first. Set the SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, and SNOWFLAKE_PRIVATE_KEY environment variables before deploying."
+  },
+  {
+    "id": "snowflake-load-config",
+    "type": "redkern-snowflake-config",
+    "name": "Snowflake",
+    "account": "${SNOWFLAKE_ACCOUNT}",
+    "username": "${SNOWFLAKE_USER}",
+    "authMethod": "keypair",
+    "keySource": "env",
+    "privateKeyEnv": "SNOWFLAKE_PRIVATE_KEY",
+    "role": "",
+    "warehouse": "",
+    "database": "",
+    "schema": "",
+    "queryTag": "node-red-example",
+    "max": 4,
+    "min": 0
+  },
+  {
+    "id": "snowflake-load-inject",
+    "type": "inject",
+    "z": "snowflake-load-example",
+    "name": "Send sample rows",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "[{\"ID\":1,\"MESSAGE\":\"hello from Node-RED\"}]",
+    "payloadType": "json",
+    "x": 160,
+    "y": 120,
+    "wires": [
+      [
+        "snowflake-load-node"
+      ]
+    ]
+  },
+  {
+    "id": "snowflake-load-node",
+    "type": "redkern-snowflake-load",
+    "z": "snowflake-load-example",
+    "name": "Load rows with COPY",
+    "snowflakeConfig": "snowflake-load-config",
+    "inputKind": "data",
+    "payloadType": "msg",
+    "payload": "payload",
+    "format": "ndjson",
+    "stage": "@MY_DB.MY_SCHEMA.INGEST_STAGE",
+    "mode": "copy",
+    "table": "MY_DB.MY_SCHEMA.INGEST_TARGET",
+    "pipe": "",
+    "fileFormat": "",
+    "onError": "abort_statement",
+    "purge": "false",
+    "waitForLoad": "false",
+    "errorMode": "output",
+    "x": 390,
+    "y": 120,
+    "wires": [
+      [
+        "snowflake-load-result"
+      ],
+      [
+        "snowflake-load-error"
+      ]
+    ]
+  },
+  {
+    "id": "snowflake-load-result",
+    "type": "debug",
+    "z": "snowflake-load-example",
+    "name": "Load result",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 640,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "snowflake-load-error",
+    "type": "debug",
+    "z": "snowflake-load-example",
+    "name": "Load error",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error",
+    "targetType": "msg",
+    "x": 640,
+    "y": 160,
+    "wires": []
+  }
+]

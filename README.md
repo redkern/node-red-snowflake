@@ -1,6 +1,6 @@
 # @redkern/node-red-snowflake
 
-Node-RED palette for Snowflake connection pooling, parameterized queries, and staged file loads. The stable 1.0.0 release candidate has passed local release checks and is awaiting publication through npm Trusted Publishing (OIDC). Live key-pair query, PUT/COPY, Snowpipe, second-key login, long-idle checks, and hosted Snowflake integration pass. Workload Identity is experimental and has not been validated live. Shared Node-RED/npm CLI dependency alerts remain open outside the supported Docker runtime; three time-limited, evidence-backed OS findings are documented in the image scan exceptions. See [docs/release-checklist.md](docs/release-checklist.md) and [docs/spec.md](docs/spec.md) for scope and remaining release steps.
+Node-RED palette for Snowflake connection pooling, parameterized queries, and staged file loads. The 1.0.1 release adds importable query/load examples and updates the shared kit to 1.5.1. Live key-pair query, PUT/COPY, Snowpipe, second-key login, long-idle checks, and hosted Snowflake integration pass. Workload Identity is experimental and has not been validated live. Shared Node-RED/npm CLI dependency alerts remain open outside the supported Docker runtime; three time-limited, evidence-backed OS findings are documented in the image scan exceptions. See [docs/release-checklist.md](docs/release-checklist.md) and [docs/spec.md](docs/spec.md) for scope and remaining release steps.
 
 **Publishing:** See [docs/publishing.md](docs/publishing.md) for the one-time npm bootstrap and Trusted Publisher setup. Stable releases use GitHub Actions with npm trusted publishing (OIDC).
 
@@ -9,13 +9,17 @@ Node-RED palette for Snowflake connection pooling, parameterized queries, and st
 - Node.js 22 or newer
 - Node-RED 4.1.x or 5.x
 - Snowflake Node.js SDK 3.4.1, pinned exactly
-- `@redkern/node-red-kit` 1.5.0
+- `@redkern/node-red-kit` 1.5.1
 
 Install the package into the Node-RED user directory:
 
 ```sh
 npm install @redkern/node-red-snowflake
 ```
+
+## Example flows
+
+Import `examples/query.json` for a parameterized query or `examples/load.json` to load sample rows with `PUT` and `COPY INTO`. Set `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, and `SNOWFLAKE_PRIVATE_KEY` in the Node-RED runtime environment before deploying. The load example also requires the internal stage `MY_DB.MY_SCHEMA.INGEST_STAGE` and target table `MY_DB.MY_SCHEMA.INGEST_TARGET`; change those identifiers to match your Snowflake objects.
 
 The Snowflake SDK brings a substantial dependency tree. An earlier alpha tarball was about 42.4 KB; a clean Node-RED 5 plus palette install with Kit 1.1.0 measured about 316 MB locally (including 314 MB node_modules), with Snowflake SDK at 5.9 MB and kit at 232 KB. Measure the final deployment image separately because it includes the host runtime and platform-specific optional dependencies.
 

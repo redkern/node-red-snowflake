@@ -1,0 +1,111 @@
+[
+  {
+    "id": "snowflake-query-example",
+    "type": "tab",
+    "label": "Snowflake query example",
+    "disabled": false,
+    "info": "Set the SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, and SNOWFLAKE_PRIVATE_KEY environment variables before deploying."
+  },
+  {
+    "id": "snowflake-query-config",
+    "type": "redkern-snowflake-config",
+    "name": "Snowflake",
+    "account": "${SNOWFLAKE_ACCOUNT}",
+    "username": "${SNOWFLAKE_USER}",
+    "authMethod": "keypair",
+    "keySource": "env",
+    "privateKeyEnv": "SNOWFLAKE_PRIVATE_KEY",
+    "role": "",
+    "warehouse": "",
+    "database": "",
+    "schema": "",
+    "queryTag": "node-red-example",
+    "max": 4,
+    "min": 0
+  },
+  {
+    "id": "snowflake-query-inject",
+    "type": "inject",
+    "z": "snowflake-query-example",
+    "name": "Run query",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "binds",
+        "v": "[\"example\"]",
+        "vt": "json"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 120,
+    "wires": [
+      [
+        "snowflake-query-node"
+      ]
+    ]
+  },
+  {
+    "id": "snowflake-query-node",
+    "type": "redkern-snowflake-query",
+    "z": "snowflake-query-example",
+    "name": "Parameterized query",
+    "snowflakeConfig": "snowflake-query-config",
+    "sql": "SELECT CURRENT_USER() AS USER_NAME, ? AS EXAMPLE_VALUE",
+    "bindsType": "msg",
+    "binds": "binds",
+    "allowMsgSql": false,
+    "legacyMsgFields": false,
+    "errorMode": "output",
+    "maxRows": 1000,
+    "resultMode": "array",
+    "x": 390,
+    "y": 120,
+    "wires": [
+      [
+        "snowflake-query-result"
+      ],
+      [
+        "snowflake-query-error"
+      ]
+    ]
+  },
+  {
+    "id": "snowflake-query-result",
+    "type": "debug",
+    "z": "snowflake-query-example",
+    "name": "Query result",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 640,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "snowflake-query-error",
+    "type": "debug",
+    "z": "snowflake-query-example",
+    "name": "Query error",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error",
+    "targetType": "msg",
+    "x": 640,
+    "y": 160,
+    "wires": []
+  }
+]

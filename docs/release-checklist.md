@@ -1,8 +1,9 @@
 # Release Checklist
 
-The stable `1.0.0` candidate is prepared locally but has not yet been
-published. Publish only through the verified release workflow after its
-release gates pass.
+Stable `1.0.0` is published through GitHub Actions with npm Trusted Publishing.
+The `1.0.1` patch adds importable query/load examples and updates the shared kit;
+publish it only through the verified release workflow after its release gates
+pass.
 
 Current deployment acceptance scope (2026-12-08): Docker, key-pair
 authentication, and new flows. Workload Identity is experimental, unverified
@@ -127,13 +128,14 @@ integration later passed in run 48150896217.
 
 ## Publishing
 
+- [x] Exact `1.0.1` patch candidate validation (2026-12-09): `npm run check:release` passed (59 unit tests, memory/performance benchmarks, requirement/editor/package checks); the package test verifies both functional nodes appear in the packaged `examples/` flows. Kit 1.5.1 and SDK 3.4.1 are pinned.
 - [x] Exact stable `1.0.0` candidate validation (2026-12-09): `check:release` passed (59 unit tests, memory/performance benchmarks, requirement/editor/package checks); `npm audit --omit=dev --omit=peer` reported 0 palette findings. The clean arm64 Docker build, authenticated offline smoke, and pinned offline Trivy HIGH/CRITICAL gate passed. No implementation code changed from the separately validated alpha.2 build: live Snowflake integration passed 13 tests with 0 failures and 6 optional skips, read-only integration passed 2/2, and the credentialed image acceptance passed. The stable bump changes package version and release documentation only.
 - [x] Exact `1.0.0-alpha.2` release gates rerun locally on 2026-12-09: `check:release` passed (59 unit tests, memory/performance benchmarks, requirement/editor/package checks); `npm audit --omit=dev --omit=peer` reported 0 palette findings. On Node 24.23.0, live Snowflake integration passed 13 tests with 0 failures and 6 optional skips; the read-only suite passed 2/2. A clean arm64 Docker build passed authenticated smoke, offline Trivy HIGH/CRITICAL scan, and isolated credentialed acceptance for key-pair connection, identity query, protected metrics, credential encryption, non-root/read-only execution and loopback ports. Optional skips were Snowpipe/account-format, second-key path and long-idle; prior live evidence exists for second-key and long-idle. No credentials were printed.
 - [x] Local candidate gates are complete for the documented Docker/key-pair scope. Hosted CI run 48291008230 passed matrix, NFR and Docker gates for `3ccb9ca`; its Snowflake integration job was skipped because the ephemeral runner was offline. The separately hosted integration had passed earlier in run 48150896217, and current alpha.2 integration passed locally. No code change since the hosted-tested commit requires a new hosted build.
 - [x] Bootstrap entry created on npm: `0.0.1-bootstrap` published under `next` by run 48339966981 after npm rejected `0.0.0-stage` with E403. npm processed the accepted publish asynchronously; the first workflow's immediate visibility check failed, and npm initialized both `latest` and `next` to the placeholder.
 - [x] Match npm Trusted Publisher exactly: workflow filename `release.yml`, environment `npm`, direct publish enabled. The former filename mismatch (`publish.yml`) caused E404. Keep manual tag retries guarded so the release tag is not moved.
-- [ ] Publish `1.0.0` through the OIDC release workflow. The stable publish should move `latest` from the bootstrap placeholder to `1.0.0`; `next` still points at `0.0.1-bootstrap` and must be corrected separately.
+- [x] Publish `1.0.0` through the OIDC release workflow (run 48363969829); the workflow publish step succeeded and the v1.0.0 GitHub release is published. The `next` dist-tag was subsequently pointed at 1.0.0 by run 48366682241.
 - [ ] Remove and revoke `NPM_BOOTSTRAP_TOKEN` after confirming Trusted Publisher; verify the stable OIDC release provenance before considering the publishing gate complete.
 - [x] Configure the dedicated integration secrets and run the suite using the disposable self-hosted runner (run 48150896217). Re-enable `SNOWFLAKE_INTEGRATION_ENABLED` only when a runner labeled `snowflake-egress` is online.
 - [ ] Set `ENABLE_NPM_PUBLISH=true` only for an approved GitHub release after all gates pass.
-- [ ] Publish a release tag matching `package.json`, inspect npm provenance, install the tarball in a clean Node-RED 4.1 and 5 user directory, and verify all three nodes.
+- [ ] Publish `1.0.1` through the OIDC release workflow after hosted CI passes; inspect provenance and install the tarball in clean Node-RED 4.1 and 5 user directories to verify all three nodes.
