@@ -76,4 +76,15 @@ jobs:
         run: |
           PACKAGE_VERSION="$(node -p "require('./package.json').version")"
           env -u NODE_AUTH_TOKEN npm dist-tag add "@redkern/node-red-snowflake@$PACKAGE_VERSION" next
-          test "$(npm view @redkern/node-red-snowflake dist-tags.next)" = "$PACKAGE_VERSION"
+          for attempt in $(seq 1 12); do
+            if ! CURRENT_NEXT="$(npm view @redkern/node-red-snowflake dist-tags.next)"; then
+              echo "Unable to read the next dist-tag from npm" >&2
+              exit 1
+            fi
+            if [ "$CURRENT_NEXT" = "$PACKAGE_VERSION" ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Timed out waiting for npm to expose next@$PACKAGE_VERSION" >&2
+          exit 1
