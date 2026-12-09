@@ -1,8 +1,10 @@
 # Legacy migration comparison
 
-This is a follow-up, not part of the 1.0 new-flow acceptance scope. No
-production migration compatibility is claimed. SNF-Q-9 remains partial until a
-before/after comparison can be run with the actual legacy flow in staging.
+Migration to 1.0 is manual: rebuild the legacy path using the new nodes and
+validate it in staging before deploying. Automatic migration and production
+output parity are not claimed. A before/after comparison using the actual
+legacy flow is optional for the release but recommended for each migration;
+SNF-Q-9 remains partial until that comparison is performed.
 
 ## What is needed
 

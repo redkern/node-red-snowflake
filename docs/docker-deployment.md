@@ -1,8 +1,8 @@
 # Docker deployment and acceptance
 
 The current acceptance target is Docker, key-pair authentication, and new flows.
-EKS/WIF and migration from a production legacy function flow are outside this
-target; they remain unverified, not passed.
+EKS/WIF remains experimental and unverified. Migrate legacy flows manually
+and validate them in staging; production output parity is not claimed.
 
 **Not production-approved yet:** the non-root Distroless image passes local
 smoke tests and the offline HIGH/CRITICAL Trivy gate on arm64, amd64, and

@@ -1,12 +1,15 @@
 # Release Checklist
 
-The package stays on an alpha version until every required acceptance gate below is evidenced. Do not publish `1.0.0` by setting `ENABLE_NPM_PUBLISH` before the production gates are complete.
+The package remains at `1.0.0-alpha.2`; the stable version has not been
+prepared for release. Do not publish or enable publishing before the remaining
+gates are complete and the release is approved.
 
 Current deployment acceptance scope (2026-12-08): Docker, key-pair
 authentication, and new flows. Workload Identity is experimental, unverified
-live, and excluded from the 1.0 supported scope. Production legacy-flow
-migration comparison is outside this scope and deferred until staging access
-and a sanitized legacy flow are available.
+live, and excluded from the 1.0 supported scope. Existing flows are migrated
+manually and must be validated in staging; automatic migration and production
+output parity are not claimed. A legacy before/after comparison is optional
+for this release.
 Supported-runtime checks and the real idle soak have passed. The local
 Distroless image scan is clear of unwaived HIGH/CRITICAL
 findings without npm vulnerability exceptions. Hosted CI passed for commit
@@ -66,6 +69,7 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] Resolve the former Debian runtime OS findings by promoting the locally validated Distroless runtime in the root Dockerfile. Offline Trivy 0.77.0 scans on arm64, amd64, and ppc64le report no unwaived HIGH/CRITICAL findings.
 - [x] Validate Docker gates locally: no-cache build, credential-free offline container smoke, and digest-pinned offline Trivy scan with exact package/version exceptions. The smoke and scan pass on arm64, amd64, and ppc64le; hosted Docker build, smoke, and scan passed in run 48111775185.
 - [x] Credentialed acceptance of the new Distroless runtime (2026-12-08): isolated container authenticated with key-pair credentials, the connection-test API verified the configured service role/warehouse, the bootstrap query node completed a real read-only SELECT on REDKERN_SPIKE.SPIKE, and token-protected metrics passed. Existing containers were not changed.
+- [x] Credentialed acceptance of the tar 8 / no-npm Distroless runtime (2026-12-09): a no-cache arm64 image built from commit `3ccb9ca` authenticated with key-pair credentials in an isolated container, verified the configured role and warehouse, and completed a fresh read-only identity query. Authenticated Prometheus metrics, encrypted stored credentials, non-root/read-only execution, and loopback-only ports passed. The temporary container and volume were removed; the existing deployment was not changed. The hosted Snowflake integration job remains separately skipped.
 - [x] Evaluate the separately approved Debian 13 candidate without switching the deployment: offline and real Snowflake/metrics/credential acceptance passed, but the same scan database reported OS 0 CRITICAL / 46 HIGH versus patched Debian 12's 1 CRITICAL / 16 HIGH. Library findings were unchanged. Candidate not promoted; this does not close the vulnerability gate.
 - [x] Palette production dependency audit (2026-12-08): `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities; this excludes the deployment's Node-RED peer tree.
 
@@ -87,7 +91,7 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] SPIKE-14/15: Live config-level close cancels the running statement on the server, drains the pool and leaves no active/pooled connections; forced close disconnects an unreleased connection after its drain timeout.
 - [x] SPIKE-16: Live idle/in-use/waiting gauges reflect a saturated pool, queued acquire and completed asynchronous release.
 - [x] Docker acceptance: actual Prometheus palette aggregates Snowflake and runtime metrics with token enforcement; removing it enables the token-protected loopback fallback; exporter restored after the check.
-- [x] Production legacy-flow comparison is not part of the 1.0 new-flow scope. Offline compatibility tests cover legacy success, SQL failure, and empty-SQL behavior; production output comparison remains deferred until staging access and the sanitized legacy flow are available (docs/legacy-migration-check.md).
+- [x] Migration is manual; validate each migrated flow in staging. Offline compatibility tests cover legacy success, SQL failure, and empty-SQL behavior, but no production output parity is claimed (docs/legacy-migration-check.md).
 
 Live evidence on 2026-12-08 against `REDKERN_SPIKE.SPIKE` on Node 22.23.5 and 24.23.0 with OCSP checks enabled: 11 checks passed, 0 failed, 2 skipped on each (second-key rotation and long-idle). Confirmed Test connection and fingerprint vs `DESC USER`, numeric/date/variant conversions, INSERT array binds, server timeout and cancellation (history error 604), NDJSON and quoted multiline CSV PUT/COPY, COPY idempotency, local temp cleanup, allowed-file enforcement, and Snowpipe `LOADED` with both locator.region and org-account identifiers. Later expanded runs closed stage binding, stage types, PURGE, metrics, and hosted integration gates; WIF is experimental and production legacy-flow comparison is deferred outside this release's scope.
 
@@ -118,12 +122,16 @@ integration later passed in run 48150896217.
 - [x] Hosted Snowflake integration on commit `5d60c6d` (2026-12-08, run 48150896217): the suite passed on a disposable self-hosted Linux ARM64 runner using the locally approved egress. Optional Snowpipe/account-format cases were skipped because `SNOWFLAKE_TEST_PIPE` and `SNOWFLAKE_TEST_ACCOUNT_ALT` are not configured. The one-shot runner deregistered and `SNOWFLAKE_INTEGRATION_ENABLED` is now `false` to prevent future jobs queuing without a runner.
 - [x] Push the approved release-hardening commit and run hosted CI (commit `5d60c6d`, run 48150896217; matrix, Docker, and Snowflake integration passed).
 - [x] Patch Node-RED's vulnerable peer `ws@7.5.13` to `7.5.14` in the root test lock, matching the Docker runtime; preserve MQTT's compatible `ws@8.x`. The palette's own production dependency audit remains at zero findings.
-- [ ] Recheck Dependabot after the Registry tar 8.1.5 update; the last observed inventory was 56 records (44 HIGH `tar`, 12 MODERATE `glob`, `minimatch`, and `tar`) before the update. These lockfile alerts include npm CLI dependencies excluded from the runtime image. Keep the module installer disabled and re-review before 2027-03-08.
+- [x] Recheck Dependabot after the Registry tar 8.1.5 update (2026-12-09): 56 records remain open (44 HIGH `tar`, 12 MODERATE `glob`, `minimatch`, and `tar`) across both lockfiles. The matching versions are bundled in npm CLI, which is excluded from the Docker runtime; the Registry's separate `tar` is 8.1.5.
+- [x] Accept the shared Node-RED/npm CLI lockfile alerts for the supported Docker scope (2026-12-09): the 56 Dependabot alerts are transitive dependencies also present in Node-RED peer trees; `npm audit --omit=dev --omit=peer` reports zero palette dependency findings. Bundled npm CLI is removed from the shipped Docker image and module-install routes remain disabled. Alerts remain open in GitHub, not dismissed or claimed fixed; reassess before enabling module installation or changing the deployment model. The runtime image's three OS false-positive exceptions must be re-reviewed before 2027-03-08.
 
 ## Publishing
 
-- [ ] Confirm npm account/scope ownership and authenticate for the first publish; the package is not yet present on npm and local `npm whoami` is unauthenticated.
-- [ ] Manual first publish to the `next` tag, then configure npm trusted publishing (docs/pre-publishing-checklist.md, docs/publishing.md).
+- [x] Local validation of a temporary unpublished `1.0.0` build (2026-12-09): `check:release` passed on Node 26, with live integration tests skipped. The packed build was installed in clean Node-RED 4.1 on Node 24 and Node-RED 5 on Node 22; all three node types, editor definitions, and the connection-test route passed. The arm64 no-cache Docker build, offline smoke, and offline Trivy HIGH/CRITICAL gate passed. The image also passed isolated live key-pair connection and read-only identity query, protected Prometheus and fallback metrics, credential encryption, non-root/read-only execution, and loopback port checks. The version bump was subsequently reverted; this evidence does not replace validation of a future release commit or the separate hosted Snowflake integration job.
+- [x] Exact `1.0.0-alpha.2` release gates rerun locally on 2026-12-09: `check:release` passed (59 unit tests, memory/performance benchmarks, requirement/editor/package checks); `npm audit --omit=dev --omit=peer` reported 0 palette findings. On Node 24.23.0, live Snowflake integration passed 13 tests with 0 failures and 6 optional skips; the read-only suite passed 2/2. A clean arm64 Docker build passed authenticated smoke, offline Trivy HIGH/CRITICAL scan, and isolated credentialed acceptance for key-pair connection, identity query, protected metrics, credential encryption, non-root/read-only execution and loopback ports. Optional skips were Snowpipe/account-format, second-key path and long-idle; prior live evidence exists for second-key and long-idle. No credentials were printed.
+- [x] Local candidate gates are complete for the documented Docker/key-pair scope. Hosted CI run 48291008230 passed matrix, NFR and Docker gates for `3ccb9ca`; its Snowflake integration job was skipped because the ephemeral runner was offline. The separately hosted integration had passed earlier in run 48150896217, and current alpha.2 integration passed locally. No code change since the hosted-tested commit requires a new hosted build.
+- [ ] Run the guarded `npm-bootstrap.yml` workflow to publish `0.0.0-stage` under `next`; then configure npm Trusted Publisher for `publish.yml` with no GitHub environment.
+- [ ] Remove and revoke `NPM_BOOTSTRAP_TOKEN` after confirming Trusted Publisher; verify the stable OIDC release provenance before considering the publishing gate complete.
 - [x] Configure the dedicated integration secrets and run the suite using the disposable self-hosted runner (run 48150896217). Re-enable `SNOWFLAKE_INTEGRATION_ENABLED` only when a runner labeled `snowflake-egress` is online.
 - [ ] Set `ENABLE_NPM_PUBLISH=true` only for an approved GitHub release after all gates pass.
 - [ ] Publish a release tag matching `package.json`, inspect npm provenance, install the tarball in a clean Node-RED 4.1 and 5 user directory, and verify all three nodes.

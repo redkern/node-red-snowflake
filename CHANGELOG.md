@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+- Scope: key-pair authentication and new flows; Workload Identity is experimental.
+- Migrate existing flows manually and validate their behavior in staging; production parity is not claimed.
+
 - Update `@redkern/node-red-kit` to 1.5.0.
 - Include the linked setup and Workload Identity documentation in the npm package.
 - Add a read-only live connection and SELECT check for existing key-pair users.

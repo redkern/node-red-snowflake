@@ -1,6 +1,6 @@
 # Pre-Publishing Checklist
 
-This document ensures all prerequisites are met before the first npm publish of `@redkern/node-red-snowflake@1.0.0` or any subsequent release.
+This document ensures all prerequisites are met before the npm bootstrap and first stable publish of `@redkern/node-red-snowflake`.
 
 ## Before Any Publish (One-Time Setup)
 
@@ -8,7 +8,7 @@ This document ensures all prerequisites are met before the first npm publish of 
 
 - [ ] npm account created with 2FA enabled
 - [ ] `@redkern` scope exists under your npm account
-- [ ] Personal access token (if manually publishing) generated and stored securely
+- [x] One-time bootstrap token is stored as the `NPM_BOOTSTRAP_TOKEN` secret in the GitHub `npm` environment; never put it in source control or chat
 - [ ] Team members who approve releases are known
 
 ### 2. GitHub Repository
@@ -29,7 +29,9 @@ This document ensures all prerequisites are met before the first npm publish of 
 
 ### 4. npm Trusted Publishing (OIDC) Setup
 
-This is **required** for the GitHub Actions workflow to publish without storing npm tokens.
+This is **required** for the stable GitHub Actions workflow to publish without
+storing npm tokens. Configure it only after the bootstrap placeholder exists on
+npm; the package settings page is unavailable before the first publish.
 
 #### On npmjs.com:
 
@@ -42,7 +44,7 @@ This is **required** for the GitHub Actions workflow to publish without storing 
    - Organization: `redkern`
    - Repository: `node-red-snowflake`
    - Workflow filename: `publish.yml`
-   - Environment: (leave empty unless you created a protected environment)
+   - Environment: leave empty (the stable `publish.yml` job does not target a GitHub environment)
 7. Click **Add trusted publisher**
 
 #### Equivalent CLI (npm 11.15.0+):
@@ -212,7 +214,7 @@ npm pack @redkern/node-red-snowflake@X.Y.Z --dry-run
 **Solution:**
 1. Verify setup in [npm Trusted Publishing (OIDC) Setup](#4-npm-trusted-publishing-oidc-setup) above
 2. Wait 10 minutes for npm settings to propagate
-3. Verify the package exists on npm (at least `1.0.0-alpha.1` was published manually)
+3. Verify the package exists on npm (the first version must be published manually)
 4. Try publishing a prerelease first (e.g., `1.0.0-rc.1`), which is lower risk
 
 ### "Package already published"
@@ -255,27 +257,18 @@ npm pack @redkern/node-red-snowflake@X.Y.Z --dry-run
 
 ---
 
-## First Publish (1.0.0-alpha.1 or higher)
+## One-Time Bootstrap
 
-The **first publish must be manual** because npm requires the package to exist before configuring trusted publishers.
+The package must exist on npm before its Trusted Publisher can be configured.
+The guarded GitHub Actions workflow publishes only a temporary `0.0.0-stage`
+placeholder to `next`; it does not publish the palette or change its version.
 
-```bash
-# 1. Ensure all checks pass
-npm run check:release
-
-# 2. Login to npm with 2FA
-npm login
-
-# 3. Publish as prerelease to 'next' dist-tag (do not use 'latest' for alpha)
-npm publish --access public --tag next
-
-# 4. Verify on npmjs.com
-npm view @redkern/node-red-snowflake@1.0.0-alpha.1
-
-# 5. Now configure trusted publishing (see section above)
-
-# 6. After OIDC setup, all future publishes use GitHub Actions
-```
+1. Review the workflow and confirm the npm `NPM_BOOTSTRAP_TOKEN` secret is present (inspect its name only, never its value).
+2. Run `.github/workflows/npm-bootstrap.yml` with confirmation `PUBLISH_BOOTSTRAP`.
+3. Verify `0.0.0-stage` exists on npm under the `next` dist-tag, not `latest`.
+4. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `publish.yml`, with no GitHub environment.
+5. Delete the `NPM_BOOTSTRAP_TOKEN` GitHub environment secret and revoke its npm token.
+6. Publish the approved stable version only after release gates pass; verify npm provenance confirms the OIDC publisher.
 
 ---
 

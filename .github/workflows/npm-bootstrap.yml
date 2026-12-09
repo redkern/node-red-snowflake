@@ -1,0 +1,51 @@
+name: npm bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type PUBLISH_BOOTSTRAP to publish the temporary 0.0.0-stage package
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    if: ${{ inputs.confirmation == 'PUBLISH_BOOTSTRAP' }}
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Create temporary package placeholder
+        run: |
+          mkdir bootstrap-package
+          cat > bootstrap-package/package.json <<'EOF'
+          {
+            "name": "@redkern/node-red-snowflake",
+            "version": "0.0.0-stage",
+            "description": "Temporary package placeholder for npm Trusted Publishing setup",
+            "license": "Apache-2.0",
+            "repository": {
+              "type": "git",
+              "url": "https://github.com/redkern/node-red-snowflake.git"
+            }
+          }
+          EOF
+          cat > bootstrap-package/README.md <<'EOF'
+          Temporary bootstrap placeholder. Do not install or use this version.
+          The supported package will be published as a separately verified release.
+          EOF
+      - name: Publish placeholder to the next dist-tag
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: npm publish ./bootstrap-package --access public --tag next
+      - name: Verify placeholder version and dist-tag
+        run: |
+          test "$(npm view @redkern/node-red-snowflake@0.0.0-stage version)" = "0.0.0-stage"
+          test "$(npm view @redkern/node-red-snowflake dist-tags.next)" = "0.0.0-stage"
