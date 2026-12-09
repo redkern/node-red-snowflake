@@ -16,10 +16,9 @@ tested as unreachable, but those dependencies remain unchanged. Hosted
 release-commit CI, including Snowflake integration, passed for commit `5d60c6d`
 in run 48150896217. The integration used a disposable self-hosted runner with
 approved egress, restricted to pushes on `main`; the runner deregistered after
-the job and the enablement variable is now false. On 2026-12-08 the Distroless runtime passed local
-credentialed key-pair acceptance, including the Node-RED connection test and a
-real bootstrap query against REDKERN_SPIKE.SPIKE. The GitHub integration job
-still needs its repository secrets configured.
+the job and the enablement variable is now false. On 2026-12-08 the Distroless
+runtime passed local credentialed key-pair acceptance, including the Node-RED
+connection test and a real bootstrap query against `REDKERN_SPIKE.SPIKE`.
 
 ## Image
 

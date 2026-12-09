@@ -15,7 +15,7 @@ Releases are published from GitHub Actions (`.github/workflows/publish.yml`) wit
    The `next` dist-tag keeps the prerelease from becoming `latest`.
 2. **Trusted publisher.** On npmjs.com open the package settings, section "Trusted Publisher", choose GitHub Actions and enter: organization `redkern`, repository `node-red-snowflake`, workflow filename `publish.yml`, environment empty (or a protected environment if you add one). Equivalent CLI (npm 11.15+): `npm trust github @redkern/node-red-snowflake --file publish.yml --repo redkern/node-red-snowflake --allow-publish`.
 3. **Lock down tokens.** In the package settings choose "Require two-factor authentication and disallow tokens", so only the trusted workflow can publish.
-4. **Repository settings.** Enable GitHub Private Vulnerability Reporting (Security tab). Protect the default branch and require the CI matrix to pass.
+4. **Repository settings.** GitHub Private Vulnerability Reporting, Dependabot alerts/updates, secret scanning and push protection are enabled. `main` currently blocks force-push and deletion while allowing direct maintainer pushes; required PR reviews and CI checks are intentionally not configured.
 
 ## Each release
 

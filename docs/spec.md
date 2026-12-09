@@ -91,8 +91,7 @@ Live key-pair acceptance against REDKERN_SPIKE covers per-statement
 binding threshold and temporary-stage binding, `PUT`/`COPY`, named file formats,
 PURGE, Snowpipe REST JWT and failed-file handling. The new Distroless runtime
 passed local credentialed key-pair acceptance on 2026-12-08; hosted
-release-commit CI passed in run 48111775185, with the optional integration job
-skipped. The local arm64, amd64,
+credentialed integration passed in run 48150896217. The local arm64, amd64,
 and ppc64le OS and library scans have
 no unwaived HIGH/CRITICAL findings; 43 raw HIGH tar records are covered by
 exact-version, time-limited exceptions while installer routes are disabled.

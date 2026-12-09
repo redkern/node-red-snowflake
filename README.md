@@ -1,6 +1,6 @@
 # @redkern/node-red-snowflake
 
-Node-RED palette for Snowflake connection pooling, parameterized queries, and staged file loads. This package is currently an alpha implementation. Live key-pair query, PUT/COPY, Snowpipe, second-key login and long-idle checks pass. Workload Identity is experimental and has not been validated live; deployment security and release CI gates remain open. Do not promote it to production until the gates in [docs/release-checklist.md](docs/release-checklist.md) and [docs/spec.md](docs/spec.md) are complete.
+Node-RED palette for Snowflake connection pooling, parameterized queries, and staged file loads. This package is currently an alpha implementation. Live key-pair query, PUT/COPY, Snowpipe, second-key login, long-idle checks, and hosted Snowflake integration pass. Workload Identity is experimental and has not been validated live; runtime dependency advisories remain unresolved, with a time-limited Trivy exception for the affected `tar` findings, and npm publication gates are open. Do not promote it to production until the gates in [docs/release-checklist.md](docs/release-checklist.md) and [docs/spec.md](docs/spec.md) are complete.
 
 **Publishing preparation:** See [docs/pre-publishing-checklist.md](docs/pre-publishing-checklist.md) for one-time GitHub/npm setup and each-release procedures. First publish is manual; subsequent releases use GitHub Actions with npm trusted publishing (OIDC).
 

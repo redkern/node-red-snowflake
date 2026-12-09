@@ -155,7 +155,8 @@ The snowflake-integration job in `.github/workflows/ci.yml` runs when:
 - `SNOWFLAKE_INTEGRATION_ENABLED` is set to `true` in repository variables
 - It is a push to `main` (the job does not run on pull requests because it uses
   a credentialed self-hosted runner)
-- All required secrets are configured and non-empty
+- All required secrets are configured and non-empty; the workflow checks
+  account, user, key, warehouse, database, schema, and role before running tests
 - A Linux ARM64 self-hosted runner is online with the `snowflake-egress` label
 
 The local runner used for acceptance is ephemeral and deregisters after one

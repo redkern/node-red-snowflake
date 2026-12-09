@@ -13,20 +13,19 @@ This document ensures all prerequisites are met before the first npm publish of 
 
 ### 2. GitHub Repository
 
-- [ ] Repository created at `github.com/redkern/node-red-snowflake`
-- [ ] Repository visibility set to **public**
-- [ ] Default branch is `main`
-- [ ] Branch protection enabled for `main`:
-  - Require status checks before merge
-  - Require reviews from code owners (optional but recommended)
-  - Dismiss stale reviews when new commits are pushed
-  - Restrict who can push to main (maintainers only)
+- [x] Repository created at `github.com/redkern/node-red-snowflake`
+- [x] Repository visibility set to **public**
+- [x] Default branch is `main`
+- [x] `main` is protected against force-push and deletion. Direct pushes remain allowed by maintainer choice; required PR reviews and status checks are not configured.
 
 ### 3. GitHub Private Vulnerability Reporting
 
-- [ ] Enable Private Vulnerability Reporting on GitHub (Settings > Code security and analysis)
-- [ ] Configure `SECURITY.md` with reporting email (done)
+- [x] Enable Private Vulnerability Reporting on GitHub (enabled 2026-12-09)
+- [x] Enable Dependabot vulnerability alerts and security updates (enabled 2026-12-09)
+- [x] Enable secret scanning and push protection; no existing alerts were found (enabled 2026-12-09)
+- [x] Configure `SECURITY.md` with reporting email
 - [ ] Add code owners (`.github/CODEOWNERS`) if applicable
+- [x] Configure Dependabot npm update schedules for the palette and Docker runtime, plus GitHub Actions (`.github/dependabot.yml`, 2026-12-09)
 
 ### 4. npm Trusted Publishing (OIDC) Setup
 
