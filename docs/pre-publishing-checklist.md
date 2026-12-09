@@ -268,7 +268,7 @@ not install the placeholder through `@next`.
 
 1. Review the workflow and confirm the npm `NPM_BOOTSTRAP_TOKEN` secret is present (inspect its name only, never its value).
 2. Run `.github/workflows/npm-bootstrap.yml` with confirmation `PUBLISH_BOOTSTRAP`.
-3. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `publish.yml`, with no GitHub environment.
+3. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `publish.yml`, GitHub environment `npm`, and allow direct `npm publish`.
 4. Publish the approved stable version only after release gates pass; verify npm provenance confirms the OIDC publisher and that `latest` points to `1.0.0`.
 5. Delete the `NPM_BOOTSTRAP_TOKEN` GitHub environment secret and revoke its npm token after OIDC is proven.
 
