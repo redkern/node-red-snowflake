@@ -6,7 +6,7 @@
   "author": "Yehor Roshcha <support@redkern.com>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/redkern/node-red-snowflake.git"
+    "url": "git+https://github.com/redkern/node-red-snowflake.git"
   },
   "homepage": "https://github.com/redkern/node-red-snowflake#readme",
   "bugs": {
