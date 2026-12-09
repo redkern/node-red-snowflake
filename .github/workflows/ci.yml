@@ -76,7 +76,7 @@ jobs:
             --exit-code 1 --format json --output /reports/trivy.json
       - name: Upload image vulnerability report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docker-vulnerabilities
           path: ${{ runner.temp }}/image-scan/trivy.json
@@ -118,7 +118,7 @@ jobs:
           SNOWFLAKE_SPIKE_REPORT: spike-report.json
       - name: Upload spike report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: snowflake-spike-report
           path: spike-report.json
