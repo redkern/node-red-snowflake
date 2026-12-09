@@ -3,9 +3,11 @@
 The package stays on an alpha version until every required acceptance gate below is evidenced. Do not publish `1.0.0` by setting `ENABLE_NPM_PUBLISH` before the production gates are complete.
 
 Current deployment acceptance scope (2026-12-08): Docker, key-pair
-authentication, and new flows. EKS/WIF and production legacy-flow migration are
-outside this scope, not passed. Supported-runtime checks and the real idle soak
-have passed. The local Distroless image scan is clear of unwaived HIGH/CRITICAL
+authentication, and new flows. Workload Identity is experimental, unverified
+live, and excluded from the 1.0 supported scope. Production legacy-flow
+migration remains outside this scope pending representative user data.
+Supported-runtime checks and the real idle soak have passed. The local
+Distroless image scan is clear of unwaived HIGH/CRITICAL
 findings under the documented tar exception. Hosted CI passed for commit
 `5d60c6d` (run 48150896217), including Snowflake integration on a disposable
 self-hosted ARM64 runner with approved local egress. The one-shot runner
@@ -61,10 +63,10 @@ See [docker-deployment.md](docker-deployment.md).
 
 ## Snowflake account gates
 
-- [x] Read-only live checks (2026-12-07): key-pair login, parameterized SELECT, numeric conversions, query IDs and per-statement TIMEZONE through the config and query nodes passed with SDK 3.4.1 and Kit 1.5.0 on Node 26. This does not replace the remaining spike or WIF gates.
+- [x] Read-only live checks (2026-12-07): key-pair login, parameterized SELECT, numeric conversions, query IDs and per-statement TIMEZONE through the config and query nodes passed with SDK 3.4.1 and Kit 1.5.0 on Node 26. Workload Identity is experimental and excluded from this release's supported scope.
 - [x] SPIKE-2 (2026-12-08): pinned SDK live checks passed for per-query `QUERY_TAG`, server `STATEMENT_TIMEOUT_IN_SECONDS`, `MULTI_STATEMENT_COUNT`, and per-statement `TIMEZONE`.
 - [x] SPIKE-1/7/8: Live login, fingerprint, negative-key classification and login using the already registered second RSA key passed (2026-12-08); no account keys were changed.
-- [ ] Outside Docker/key-pair scope: verify WIF login from EKS with IRSA (docs/wif-irsa-runbook.md).
+- [x] Workload Identity is explicitly labeled experimental in the config editor, README, and runbook; live EKS/IRSA validation is not claimed and is not required for the 1.0 Docker/key-pair scope.
 - [x] SPIKE-4/11: Array-bind cap rejects an oversized batch; opt-in stage binding creates SYSTEM$BIND and loads the same batch, verified live.
 - [x] SPIKE-5/10/12: Live CSV/NDJSON COPY, idempotency, allowed-file handling, qualified named and table stages, named file format, PURGE and local cleanup passed.
 - [x] SPIKE-6/13: Live Snowpipe JWT for both account identifier formats, duplicate request-ID submissions, LOADED polling and failed-file error routing passed; partial-load routing is additionally unit-tested.
@@ -82,8 +84,8 @@ skipped (the separately executed 90-minute idle test). This run includes the
 already-registered second key, actual temporary-stage binding, qualified named
 and table stages, named file formats, PURGE, duplicate Snowpipe request IDs and
 terminal failed-file error routing. Docker Prometheus and credential-encryption
-acceptance also passed separately. WIF remains unverified; hosted integration
-later passed in run 48150896217.
+acceptance also passed separately. Workload Identity remains unverified and
+experimental; hosted integration later passed in run 48150896217.
 
 Final expanded suite on Node 22.23.5 and 24.23.0: 18 passed, 0 failed, 1
 skipped on each (the separately executed 90-minute idle test). The final runs

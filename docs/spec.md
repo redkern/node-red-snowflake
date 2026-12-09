@@ -5,15 +5,16 @@ The pinned driver is `snowflake-sdk` 3.4.1. Its installed declarations expose ge
 ## Requirement status
 
 The current deployment acceptance target is Docker, key-pair authentication,
-and new flows. EKS/WIF and production legacy-flow migration remain unverified
-and outside this target. The local Distroless image scan has no unwaived
-HIGH/CRITICAL findings under the scoped tar exception. Hosted CI, including the
-Snowflake integration suite on a disposable self-hosted ARM64 runner, passed
-for commit `5d60c6d` (run 48150896217). The workflow uses that runner only on
-pushes to `main`; the enablement variable is false until another runner is
-online. Local credentialed acceptance of the Distroless runtime passed on
-2026-12-08. See
-[docker-deployment.md](docker-deployment.md) for details.
+and new flows. Workload Identity is experimental, unverified live, and outside
+the 1.0 supported scope. Production legacy-flow migration is also outside this
+target pending representative user data. The local Distroless image scan has
+no unwaived HIGH/CRITICAL findings under the scoped tar exception. Hosted CI,
+including the Snowflake integration suite on a disposable self-hosted ARM64
+runner, passed for commit `5d60c6d` (run 48150896217). The workflow uses that
+runner only on pushes to `main`; the enablement variable is false until another
+runner is online. Local credentialed acceptance of the Distroless runtime
+passed on 2026-12-08. See [docker-deployment.md](docker-deployment.md) for
+details.
 
 | ID | Status | Evidence or remaining gate |
 |---|---|---|
@@ -23,7 +24,7 @@ online. Local credentialed acceptance of the Distroless runtime passed on
 | SNF-ARCH-4 | Implemented | Query/load concurrency follows pool max and startup readiness is timeout-bounded; separate-pool guidance is in README. |
 | SNF-ARCH-5 | Implemented | `POST /redkern/snowflake/test` is registered with `redkern.snowflake.write` permission and JSON-only kit handling. |
 | SNF-ARCH-6 | Partial | Global WARN logger, no file logger, OCSP enabled; driver-level customization is not exposed. |
-| SNF-AUTH-1 | Partial | Keypair and experimental WIF options are available; WIF passes the SDK-required `workloadIdentityProvider` (AWS default, AZURE/GCP, optional AWS outbound JWT). Live WIF authentication remains unverified for all providers and is outside current production scope; see docs/wif-irsa-runbook.md. |
+| SNF-AUTH-1 | Partial | Keypair is the supported 1.0 authentication path. Workload Identity is explicitly experimental and outside this release's supported scope; live authentication remains unverified for all providers. WIF passes the SDK-required `workloadIdentityProvider` (AWS default, AZURE/GCP, optional AWS outbound JWT); see docs/wif-irsa-runbook.md. |
 | SNF-AUTH-2 | Implemented | Account, user, role, warehouse, database, schema, tag and session context are available; `sessionParameters` are validated and applied per statement. Live TIMEZONE, query tag, multi-statement rejection and server timeout checks passed (2026-12-08). |
 | SNF-AUTH-3 | Implemented | RSA minimum size, PKCS#1 acceptance, PKCS#8 conversion, correct/wrong passphrase, credentials/file/env sources, and fingerprint are unit-tested. |
 | SNF-AUTH-4 | Partial | Standard padded Base64 fingerprint matches live `DESC USER` and authenticates Snowpipe REST; already-registered second-key login passes (2026-12-08). Editor fingerprint display remains unverified. |
