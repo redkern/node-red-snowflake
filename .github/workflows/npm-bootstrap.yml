@@ -47,5 +47,14 @@ jobs:
         run: npm publish ./bootstrap-package --access public --tag next
       - name: Verify placeholder version and dist-tag
         run: |
-          test "$(npm view @redkern/node-red-snowflake@0.0.1-bootstrap version)" = "0.0.1-bootstrap"
+          for attempt in $(seq 1 24); do
+            if [ "$(npm view @redkern/node-red-snowflake@0.0.1-bootstrap version 2>/dev/null || true)" = "0.0.1-bootstrap" ]; then
+              break
+            fi
+            if [ "$attempt" -eq 24 ]; then
+              echo "Bootstrap package did not become visible within 6 minutes" >&2
+              exit 1
+            fi
+            sleep 15
+          done
           test "$(npm view @redkern/node-red-snowflake dist-tags.next)" = "0.0.1-bootstrap"

@@ -1,0 +1,35 @@
+name: npm bootstrap cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type REMOVE_BOOTSTRAP_LATEST to remove the temporary latest dist-tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    if: ${{ inputs.confirmation == 'REMOVE_BOOTSTRAP_LATEST' }}
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Remove the bootstrap version from latest
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: |
+          if [ "$(npm view @redkern/node-red-snowflake dist-tags.latest 2>/dev/null || true)" = "0.0.1-bootstrap" ]; then
+            npm dist-tag rm @redkern/node-red-snowflake latest
+          fi
+          test "$(npm view @redkern/node-red-snowflake dist-tags.next)" = "0.0.1-bootstrap"
+          if npm view @redkern/node-red-snowflake dist-tags.latest >/dev/null 2>&1; then
+            echo "Unexpected latest dist-tag remains" >&2
+            exit 1
+          fi
