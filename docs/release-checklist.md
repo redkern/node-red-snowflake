@@ -28,8 +28,10 @@ failed, 21 environment/NFR skips); requirement/editor/package checks; memory
 benchmark (Latin 2.207x, Cyrillic 2.242x, residual heap <=1.89%); performance
 benchmark (mock query p99 0.531 ms); and no-cache arm64 Distroless build,
 authenticated Docker smoke, and offline Trivy 0.77.0 scan. The image has no
-Node.js package findings or unwaived HIGH/CRITICAL findings. Hosted CI for this
-uncommitted tree remains required.
+Node.js package findings or unwaived HIGH/CRITICAL findings. Hosted CI run
+48290660525 on `4f6151c` then passed the Node 22/24 × Node-RED 4.1/5 matrix,
+NFR benchmarks, and Docker build/smoke/Trivy gate. Snowflake integration was
+skipped because it is disabled and no self-hosted runner is online.
 See [docker-deployment.md](docker-deployment.md).
 
 ## Repository gates
@@ -57,7 +59,7 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] Live spike suite, WIF runbook and smoke flow, legacy comparison script, publishing guide written (docs/live-spike.md, docs/wif-irsa-runbook.md, docs/legacy-migration-check.md, docs/publishing.md).
 - [x] Local footprint measured: npm tarball 42.4 KB (2026-11-25); local source tree 316 MB (node_modules 314 MB). Snowflake SDK 5.9 MB, kit 232 KB. Distroless runtime image: 96.6 MB arm64, 97.1 MB amd64.
 - [x] `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities for the palette's own tree (snowflake-sdk 3.4.1, kit 1.1.0, lockfile refreshed 2026-11-21). Remaining advisories belong to the Node-RED peer tree (bundled `npm`, `body-parser`, `multer`) and are the host image's responsibility.
-- [x] Upgrade Node-RED Registry's direct tar dependency to 8.1.5. The local arm64 no-cache build, authenticated Docker smoke, and offline Trivy 0.77.0 HIGH/CRITICAL gate pass without npm exceptions. The build patches Registry 5.0.10's two eager npm lookups and removes npm CLI plus its bundled dependencies from the production image; smoke verifies Node-RED starts and POST/DELETE `/nodes` return 404. Hosted CI is still required.
+- [x] Upgrade Node-RED Registry's direct tar dependency to 8.1.5. The local arm64 no-cache build, authenticated Docker smoke, and offline Trivy 0.77.0 HIGH/CRITICAL gate pass without npm exceptions. The build patches Registry 5.0.10's two eager npm lookups and removes npm CLI plus its bundled dependencies from the production image; smoke verifies Node-RED starts and POST/DELETE `/nodes` return 404. Hosted CI run 48290660525 passed the full supported Node/Node-RED matrix, NFR, and Docker gates; credentialed integration was skipped because the runner is offline.
 - [x] Reassessed deployment audit evidence (2026-12-09): `npm audit` on the build lockfile still reports 16 entries (2 high, 14 moderate) because it includes npm CLI 12.2.3 used by `npm ci`. That CLI and its bundled dependency tree are removed from the shipped image. Trivy's full scan finds no Node.js package vulnerabilities and no unwaived HIGH/CRITICAL findings; Debian has 43 MEDIUM and 22 LOW package records.
 - [x] Validate the current working tree locally (2026-12-09): `npm ci`, 59 unit tests, requirement/editor/package checks, both explicit NFR benchmarks, no-cache arm64 Docker build, authenticated container smoke, and offline Trivy scan all pass. This does not replace the required hosted matrix and Docker CI.
 - [x] Historical Debian-based image scan with Trivy 0.77.0: package updates removed six fixable HIGH OS findings (OS HIGH 22 to 16, MEDIUM 115 to 110; library HIGH 66 to 65), but other findings remained. That image passed real Snowflake acceptance and was later replaced because the remaining scan findings blocked release.
