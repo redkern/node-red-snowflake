@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## Unreleased
+## 1.0.0 - 2026-12-09
 
 - Scope: key-pair authentication and new flows; Workload Identity is experimental.
 - Migrate existing flows manually and validate their behavior in staging; production parity is not claimed.

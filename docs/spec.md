@@ -20,7 +20,7 @@ details.
 
 | ID | Status | Evidence or remaining gate |
 |---|---|---|
-| SNF-ARCH-1 | Partial | Three node types are registered; palette currently ships in alpha. |
+| SNF-ARCH-1 | Partial | Three node types are registered; the stable 1.0.0 release candidate is prepared but not yet published. |
 | SNF-ARCH-2 | Implemented | Config-owned pool, startup probe and acquire queue timeout are implemented; live config close cancels a running query and drains/disconnects the pool, and forced close destroys an unreleased connection (2026-12-08). |
 | SNF-ARCH-3 | Partial | `snowflake-sdk` 3.4.1 and kit 1.5.0 are pinned; live key-pair/query/PUT/COPY/Snowpipe and already-registered second-key login pass (2026-12-08). Docker smoke, credentialed acceptance of the Distroless runtime and the real 90-minute same-session idle test pass. The local image has no Node.js package findings or unwaived HIGH/CRITICAL findings; npm CLI is omitted because module installation is unsupported. Hosted CI passed on `3ccb9ca` (run 48291008230), with Snowflake integration skipped; the current alpha.2 code's live integration passed locally on Node 24.23.0 (2026-12-09). |
 | SNF-ARCH-4 | Implemented | Query/load concurrency follows pool max and startup readiness is timeout-bounded; separate-pool guidance is in README. |

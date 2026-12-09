@@ -261,17 +261,16 @@ npm pack @redkern/node-red-snowflake@X.Y.Z --dry-run
 
 The package must exist on npm before its Trusted Publisher can be configured.
 The guarded GitHub Actions workflow publishes only a temporary `0.0.1-bootstrap`
-placeholder; it does not publish the palette or change its version. npm may
-also initialize the `latest` tag on first publish, so run the guarded cleanup
-workflow to remove that pointer before continuing.
+placeholder; it does not publish the palette or change its version. npm also
+initialized `latest` to this first version. Publishing stable `1.0.0` will move
+`latest` to the real package. Until the `next` tag is separately updated, do
+not install the placeholder through `@next`.
 
 1. Review the workflow and confirm the npm `NPM_BOOTSTRAP_TOKEN` secret is present (inspect its name only, never its value).
 2. Run `.github/workflows/npm-bootstrap.yml` with confirmation `PUBLISH_BOOTSTRAP`.
-3. Run `.github/workflows/npm-bootstrap-cleanup.yml` with confirmation `REMOVE_BOOTSTRAP_LATEST`.
-4. Verify `0.0.1-bootstrap` remains under `next` and `latest` is unset.
-5. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `publish.yml`, with no GitHub environment.
-6. Delete the `NPM_BOOTSTRAP_TOKEN` GitHub environment secret and revoke its npm token.
-7. Publish the approved stable version only after release gates pass; verify npm provenance confirms the OIDC publisher.
+3. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `publish.yml`, with no GitHub environment.
+4. Publish the approved stable version only after release gates pass; verify npm provenance confirms the OIDC publisher and that `latest` points to `1.0.0`.
+5. Delete the `NPM_BOOTSTRAP_TOKEN` GitHub environment secret and revoke its npm token after OIDC is proven.
 
 ---
 

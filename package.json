@@ -1,6 +1,6 @@
 {
   "name": "@redkern/node-red-snowflake",
-  "version": "1.0.0-alpha.2",
+  "version": "1.0.0",
   "description": "Snowflake connection, query, and load nodes for Node-RED",
   "license": "Apache-2.0",
   "author": "Yehor Roshcha <support@redkern.com>",
