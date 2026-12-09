@@ -53,6 +53,17 @@
   "peerDependencies": {
     "node-red": ">=4.1.0 <6.0.0"
   },
+  "overrides": {
+    "@node-red/editor-api": {
+      "ws": "7.5.14"
+    },
+    "@node-red/nodes": {
+      "ws": "7.5.14",
+      "mqtt": {
+        "ws": "^8.18.3"
+      }
+    }
+  },
   "node-red": {
     "version": ">=4.1.0",
     "nodes": {
