@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag to publish, for example v1.0.0
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -11,11 +16,13 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ vars.ENABLE_NPM_PUBLISH == 'true' && vars.SNOWFLAKE_RELEASE_GATES_PASSED == 'true' && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ vars.ENABLE_NPM_PUBLISH == 'true' && vars.SNOWFLAKE_RELEASE_GATES_PASSED == 'true' && ((github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'v'))) }}
     runs-on: ubuntu-latest
     environment: npm
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -27,8 +34,8 @@ jobs:
       - name: Verify release tag matches package version
         run: |
           PACKAGE_VERSION="$(node -p "require('./package.json').version")"
-          test "$GITHUB_REF_TYPE" = "tag"
-          test "${GITHUB_REF_NAME#v}" = "$PACKAGE_VERSION"
+          RELEASE_TAG="${{ inputs.release_tag || github.ref_name }}"
+          test "${RELEASE_TAG#v}" = "$PACKAGE_VERSION"
       - run: npm run check:release
       - name: Publish (prerelease versions go to the next dist-tag)
         run: |
