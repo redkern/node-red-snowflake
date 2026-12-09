@@ -7,8 +7,10 @@ The pinned driver is `snowflake-sdk` 3.4.1. Its installed declarations expose ge
 The current deployment acceptance target is Docker, key-pair authentication,
 and new flows. Workload Identity is experimental, unverified live, and outside
 the 1.0 supported scope. Production legacy-flow migration is also outside this
-target pending representative user data. The local Distroless image scan has
-no unwaived HIGH/CRITICAL findings under the scoped tar exception. Hosted CI,
+target and its production comparison is deferred until staging access and the
+legacy flow are available; no production migration compatibility is claimed.
+The local Distroless image scan has no unwaived HIGH/CRITICAL findings under
+the scoped tar exception. Hosted CI,
 including the Snowflake integration suite on a disposable self-hosted ARM64
 runner, passed for commit `5d60c6d` (run 48150896217). The workflow uses that
 runner only on pushes to `main`; the enablement variable is false until another
@@ -40,7 +42,7 @@ details.
 | SNF-Q-6 | Implemented | Output, Catch, and legacy error routing are present and constructor-tested. |
 | SNF-Q-7 | Implemented | New payload contract and legacy payload preservation are present. |
 | SNF-Q-8 | Implemented | Query IDs are attached to metadata and error logs when the driver provides one, including truncation errors. |
-| SNF-Q-9 | Partial | Legacy success, SQL failure, empty SQL, payload preservation, timing fields, and driver types are constructor-tested; before/after comparison against the production function flow remains. |
+| SNF-Q-9 | Partial | Legacy success, SQL failure, empty SQL, payload preservation, timing fields, and driver types are constructor-tested. Production before/after comparison remains deferred and is outside the 1.0 new-flow scope until staging access and the actual legacy flow are available. |
 | SNF-LOAD-1 | Partial | Array/string/Buffer/file inputs and gzip temp files are implemented and a 10k-row NDJSON stream is tested; deployment-scale throughput remains. |
 | SNF-LOAD-2 | Implemented | Unique names and non-overwriting PUT are implemented; live named, fully qualified named, and table-stage uploads pass (2026-12-08). |
 | SNF-LOAD-3 | Implemented | Live NDJSON and quoted multiline CSV COPY, named file formats, result mapping, idempotency, and PURGE verified by LIST passed (2026-12-08). |

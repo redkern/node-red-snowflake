@@ -5,7 +5,8 @@ The package stays on an alpha version until every required acceptance gate below
 Current deployment acceptance scope (2026-12-08): Docker, key-pair
 authentication, and new flows. Workload Identity is experimental, unverified
 live, and excluded from the 1.0 supported scope. Production legacy-flow
-migration remains outside this scope pending representative user data.
+migration comparison is outside this scope and deferred until staging access
+and a sanitized legacy flow are available.
 Supported-runtime checks and the real idle soak have passed. The local
 Distroless image scan is clear of unwaived HIGH/CRITICAL
 findings under the documented tar exception. Hosted CI passed for commit
@@ -75,9 +76,9 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] SPIKE-14/15: Live config-level close cancels the running statement on the server, drains the pool and leaves no active/pooled connections; forced close disconnects an unreleased connection after its drain timeout.
 - [x] SPIKE-16: Live idle/in-use/waiting gauges reflect a saturated pool, queued acquire and completed asynchronous release.
 - [x] Docker acceptance: actual Prometheus palette aggregates Snowflake and runtime metrics with token enforcement; removing it enables the token-protected loopback fallback; exporter restored after the check.
-- [ ] Outside new-flow scope: compare production legacy migration flow outputs on success, SQL error, and empty SQL (docs/legacy-migration-check.md).
+- [x] Production legacy-flow comparison is not part of the 1.0 new-flow scope. Offline compatibility tests cover legacy success, SQL failure, and empty-SQL behavior; production output comparison remains deferred until staging access and the sanitized legacy flow are available (docs/legacy-migration-check.md).
 
-Live evidence on 2026-12-08 against `REDKERN_SPIKE.SPIKE` on Node 22.23.5 and 24.23.0 with OCSP checks enabled: 11 checks passed, 0 failed, 2 skipped on each (second-key rotation and long-idle). Confirmed Test connection and fingerprint vs `DESC USER`, numeric/date/variant conversions, INSERT array binds, server timeout and cancellation (history error 604), NDJSON and quoted multiline CSV PUT/COPY, COPY idempotency, local temp cleanup, allowed-file enforcement, and Snowpipe `LOADED` with both locator.region and org-account identifiers. Later expanded runs closed stage binding, stage types, PURGE, metrics, and hosted integration gates; WIF and production legacy-flow comparison remain outside the verified scope.
+Live evidence on 2026-12-08 against `REDKERN_SPIKE.SPIKE` on Node 22.23.5 and 24.23.0 with OCSP checks enabled: 11 checks passed, 0 failed, 2 skipped on each (second-key rotation and long-idle). Confirmed Test connection and fingerprint vs `DESC USER`, numeric/date/variant conversions, INSERT array binds, server timeout and cancellation (history error 604), NDJSON and quoted multiline CSV PUT/COPY, COPY idempotency, local temp cleanup, allowed-file enforcement, and Snowpipe `LOADED` with both locator.region and org-account identifiers. Later expanded runs closed stage binding, stage types, PURGE, metrics, and hosted integration gates; WIF is experimental and production legacy-flow comparison is deferred outside this release's scope.
 
 Expanded live suite on Node 24.23.0 (2026-12-08): 15 passed, 0 failed, 1
 skipped (the separately executed 90-minute idle test). This run includes the

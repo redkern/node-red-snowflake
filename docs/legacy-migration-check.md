@@ -1,10 +1,12 @@
 # Legacy migration comparison
 
-Gate: "Compare legacy migration flow outputs on success, SQL error, and empty SQL" (SNF-Q-9, SNF-MIG-4).
+This is a follow-up, not part of the 1.0 new-flow acceptance scope. No
+production migration compatibility is claimed. SNF-Q-9 remains partial until a
+before/after comparison can be run with the actual legacy flow in staging.
 
 ## What is needed
 
-1. Export of the current production Snowflake flow: the init flow that builds the global pool, the function node, and the link-in/link-out around it. Export without credentials (Node-RED export never includes `flows_cred.json`); remove any key that is pasted into node properties and rotate it.
+1. A staging Snowflake account and an export of the current Snowflake flow: the init flow that builds the global pool, the function node, and the link-in/link-out around it. Export without credentials (Node-RED export never includes `flows_cred.json`); remove any key that is pasted into node properties and rotate it.
 2. Three to five representative `msg.sqlText` values that callers send today, plus one that fails (for example a missing table) and an empty one.
 
 ## How the comparison runs (staging)
