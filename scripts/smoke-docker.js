@@ -100,6 +100,7 @@ try {
       assert.equal(runtimeSettings.externalModules.palette.allowUpdate, false);
       assert.equal(runtimeSettings.externalModules.palette.allowUpload, false);
       assert.equal(runtimeSettings.externalModules.modules.allowInstall, false);
+      assert.throws(() => require.resolve('npm/package.json'), { code: 'MODULE_NOT_FOUND' });
       const installModule = await fetch(base + '/nodes', {
         method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
         body: JSON.stringify({ module: 'test-module' })
@@ -123,6 +124,12 @@ try {
   assert.equal(inspect.HostConfig.NetworkMode, 'none');
   assert.ok(inspect.HostConfig.CapDrop.includes('ALL'));
   assert.ok(inspect.HostConfig.SecurityOpt.includes('no-new-privileges:true'));
+} catch (error) {
+  if (containerCreated) {
+    const logs = spawnSync('docker', ['logs', name], { encoding: 'utf8', timeout: 30000 });
+    if (logs.stdout || logs.stderr) console.error(logs.stdout + logs.stderr);
+  }
+  throw error;
 } finally {
   const commands = [
     ...(containerCreated ? [['rm', '-f', name]] : []),

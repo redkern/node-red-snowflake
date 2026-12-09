@@ -6,13 +6,14 @@ target; they remain unverified, not passed.
 
 **Not production-approved yet:** the non-root Distroless image passes local
 smoke tests and the offline HIGH/CRITICAL Trivy gate on arm64, amd64, and
-ppc64le. The
-unfiltered scan still reports 43 HIGH package records for `tar` 7.5.22/7.5.24;
-these are covered only by the exact-version, time-limited exception below while
-module installation remains disabled. A fresh runtime `npm audit --omit=dev`
-reports 18 advisory entries (8 high, 10 moderate), rooted in Node-RED's
-registry/npm install dependency chain. The installer routes are disabled and
-tested as unreachable, but those dependencies remain unchanged. Hosted
+ppc64le. The Registry's direct `tar` dependency now uses 8.1.5; the local
+arm64 no-cache build, authenticated smoke, and offline Trivy gate pass without
+any npm vulnerability exceptions. The build-time lockfile still includes npm
+CLI 12.2.3 and reports 16 vulnerabilities (2 high, 14 moderate), but the
+production image patches Node-RED Registry's eager npm lookup and removes npm
+and its bundled dependencies. The full image scan reports no Node.js package
+vulnerabilities. Module installation remains disabled and its routes are
+tested as unreachable. Hosted
 release-commit CI, including Snowflake integration, passed for commit `5d60c6d`
 in run 48150896217. The integration used a disposable self-hosted runner with
 approved egress, restricted to pushes on `main`; the runner deregistered after
@@ -42,35 +43,37 @@ can consequently change between builds; record the resulting image ID and scan
 report for each release.
 
 The deployment uses scoped overrides for Node-RED's `ws` (7.5.14), registry tar
-(7.5.24), and npm CLI (12.2.3). The registry package still depends on npm and
-resolves its package metadata at startup. With installation disabled,
-Node-RED's startup check returns before spawning npm; the admin middleware also
-blocks package install/removal routes. The latest local runtime audit reports 18 entries (8 high, 10 moderate).
-These raw audit results remain visible; lockfile-only counts and route
-restrictions do not repair the dependencies. Root npm overrides do not replace
-dependencies bundled inside npm.
+(8.1.5), and npm CLI (12.2.3). Registry 5.0.10 eagerly resolves npm's package
+metadata while loading, even though its installer routes are disabled. The
+version-pinned [build patch](../docker/disable-registry-installer-cli.js)
+removes those two eager lookups and directs any accidental installer invocation
+to a nonexistent CLI path. The image then removes the npm CLI and its bundled
+dependencies after `npm ci`; the builder retains npm to install the locked
+packages. The Docker smoke verifies Node-RED starts without npm, palette nodes
+load, and authenticated POST/DELETE `/nodes` requests return 404. Re-enabling
+module installation requires revisiting this patch and restoring a compatible
+Registry/tar/npm toolchain.
 
-The registry's tar dependency stays on its supported 7.x API. The patched
-tar 8.0.2 and 8.1.5 releases do not support the registry's
-`tar.x(...).on(...).end(buffer)` extraction contract and were rejected. A
-lower audit count from an incompatible override is not a valid fix.
+The deployment accepts that tar 8.1.5 is incompatible with Node-RED 5.0.10's
+archive extraction contract (`tar.x(...).on(...).end(buffer)`). The registry's
+module-install route therefore must remain disabled: its smoke test verifies
+that authenticated POST and DELETE requests under `/nodes` return 404. The
+runtime continues to start and serve the Snowflake palette; installing or
+removing Node-RED modules through the editor is intentionally unsupported.
 Node-RED 5.0.10 does not register its authenticated `POST /nodes` installer
 route when `externalModules.palette.allowInstall` is false; archive upload and
 runtime dependency auto-install are also disabled. Docker admin middleware
 also returns 404 for POST and DELETE under `/nodes`, preventing both package
 installation and npm-based removal through the admin API. The Docker smoke
 test verifies the settings and both authenticated routes return 404.
-The exact tar 7.5.22/7.5.24 findings therefore have a version-scoped,
-time-limited Trivy exception in [`.trivyignore.yaml`](../.trivyignore.yaml).
-Any change that enables module installation invalidates that exception.
-
 The same file records narrowly scoped exceptions for three verified
 component-level false positives: Debian Bookworm zlib does not build MiniZip,
 the image lacks `systemd-homed`, and it lacks Perl `Archive::Tar`. Each exception
 expires for review. The former Debian-image HIGH OS findings (gzip,
 ncurses/infocmp, util-linux/mount, and libacl) are no longer in the runtime
-image. Local arm64, amd64, and ppc64le scans have no unwaived HIGH or CRITICAL findings;
-the only raw HIGH records are the exact `tar` versions covered above. Hosted
+image. Local arm64, amd64, and ppc64le scans have no unwaived HIGH or CRITICAL
+findings. The latest full arm64 scan has no Node.js package findings; its
+remaining unignored findings are Debian MEDIUM/LOW records. Hosted
 release-commit CI passed in run 48111775185. Evidence: Debian's
 [CVE-2023-45853 tracker](https://security-tracker.debian.org/tracker/CVE-2023-45853)
 states that MiniZip is not built from Bookworm's zlib;
@@ -192,7 +195,9 @@ findings in the report. The remaining unwaived OS findings keep CI red.
   and four confirmed component-level OS false-positive records; 13 HIGH OS
   package records across four CVEs remain unwaived. Package records are not
   unique CVEs.
-- Registry tar 7.5.24 passed the exact streaming extraction API used by Node-RED.
+- Historical: Registry tar 7.5.24 passed the exact streaming extraction API
+  used by Node-RED. The current runtime deliberately uses tar 8.1.5 with
+  module installation disabled.
 - Hosted Snowflake integration passed in run 48150896217 on the disposable
   self-hosted Linux ARM64 runner. Snowpipe-specific tests were skipped because
   the optional pipe and alternate account secrets are not configured. The
@@ -204,11 +209,11 @@ findings in the report. The remaining unwaived OS findings keep CI red.
   and the Prometheus endpoint rejected missing authorization and served
   metrics with its token. The test used a separate container, volume, and
   loopback ports; the existing deployment was not changed.
-- The updated local Trivy 0.77.0 scans on arm64, amd64, and ppc64le passed the HIGH/
-  CRITICAL gate for the production Dockerfile. Without the ignore file, both
-  arm64 and amd64 reports contain 43 HIGH `tar` package records (22 CVEs across versions
-  7.5.22/7.5.24); all are covered by exact-version exceptions and disabled
-  installer routes. No HIGH/CRITICAL OS findings remain. The local
+- The updated local Trivy 0.77.0 scan on 2026-12-09 passed the HIGH/CRITICAL
+  gate for the production arm64 image without npm exceptions. The full scan
+  reported no Node.js package vulnerabilities; Debian results included 43
+  MEDIUM and 22 LOW package records. No HIGH/CRITICAL OS findings remain. The
+  local
   credential-free smoke passed on arm64, amd64, and ppc64le. Hosted CI passed
   in run 48150896217, including the Snowflake integration suite on the
   self-hosted runner.

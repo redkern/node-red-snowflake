@@ -16,6 +16,8 @@ COPY docker ./docker
 WORKDIR /opt/palette/docker
 RUN npm ci --omit=dev --install-links \
     && npm cache clean --force \
+    && node ./disable-registry-installer-cli.js \
+    && rm -rf node_modules/npm \
     && mkdir -p /data \
     && cp /opt/palette/docker/flows.json /data/flows.json \
     && chown -R 1000:1000 /data \

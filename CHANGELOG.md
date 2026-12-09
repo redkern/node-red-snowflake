@@ -16,7 +16,7 @@ All notable changes to this project are documented here.
 - Exercise live stage binding, named/table stages, named file formats, purge, Snowpipe duplicate submission and terminal load failure.
 - Allow idle timeouts up to 24 hours so the documented 90-minute acceptance test can retain and re-borrow the same session.
 - Refresh pool gauges after asynchronous release/destroy completes; add live config drain, forced-close and queued-acquire metrics acceptance.
-- Apply Debian security package updates during clean Docker builds and update registry tar to API-compatible 7.5.24.
+- Apply Debian security package updates during clean Docker builds and update Node-RED Registry tar to 8.1.5; patch its disabled installer's eager npm lookups and omit npm CLI from the runtime image.
 - Add isolated offline Docker smoke and CI image scanning that rejects HIGH/CRITICAL findings without uploading the image or suppressing unfixed advisories.
 - Mark Workload Identity authentication experimental in the editor and documentation; existing configurations remain available.
 

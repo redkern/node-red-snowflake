@@ -9,7 +9,7 @@ migration comparison is outside this scope and deferred until staging access
 and a sanitized legacy flow are available.
 Supported-runtime checks and the real idle soak have passed. The local
 Distroless image scan is clear of unwaived HIGH/CRITICAL
-findings under the documented tar exception. Hosted CI passed for commit
+findings without npm vulnerability exceptions. Hosted CI passed for commit
 `5d60c6d` (run 48150896217), including Snowflake integration on a disposable
 self-hosted ARM64 runner with approved local egress. The one-shot runner
 deregistered after the job; integration is disabled until another runner is
@@ -22,6 +22,14 @@ Dockerfile fix overlays Debian's patched `libc6` `2.36-9+deb12u15` and
 Trivy 0.77.0 scans pass on arm64, amd64, and ppc64le; hosted validation is
 also passed in run 48268529583 on `93b582b`. Snowflake integration was skipped
 because no ephemeral runner is online.
+
+Latest local validation on 2026-12-09: `npm ci`; unit suite (59 passed, 0
+failed, 21 environment/NFR skips); requirement/editor/package checks; memory
+benchmark (Latin 2.207x, Cyrillic 2.242x, residual heap <=1.89%); performance
+benchmark (mock query p99 0.531 ms); and no-cache arm64 Distroless build,
+authenticated Docker smoke, and offline Trivy 0.77.0 scan. The image has no
+Node.js package findings or unwaived HIGH/CRITICAL findings. Hosted CI for this
+uncommitted tree remains required.
 See [docker-deployment.md](docker-deployment.md).
 
 ## Repository gates
@@ -49,8 +57,9 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] Live spike suite, WIF runbook and smoke flow, legacy comparison script, publishing guide written (docs/live-spike.md, docs/wif-irsa-runbook.md, docs/legacy-migration-check.md, docs/publishing.md).
 - [x] Local footprint measured: npm tarball 42.4 KB (2026-11-25); local source tree 316 MB (node_modules 314 MB). Snowflake SDK 5.9 MB, kit 232 KB. Distroless runtime image: 96.6 MB arm64, 97.1 MB amd64.
 - [x] `npm audit --omit=dev --omit=peer` reports 0 vulnerabilities for the palette's own tree (snowflake-sdk 3.4.1, kit 1.1.0, lockfile refreshed 2026-11-21). Remaining advisories belong to the Node-RED peer tree (bundled `npm`, `body-parser`, `multer`) and are the host image's responsibility.
-- [x] Bound the registry tar findings with a time-limited, exact-version Trivy exception: the new pinned Distroless runtime has no unwaived HIGH/CRITICAL findings in local arm64, amd64, or ppc64le scans. Its arm64 and amd64 unfiltered scans contain 43 HIGH records for 22 CVEs affecting only tar 7.5.22/7.5.24. Node-RED's installer route is disabled and the smoke test verifies authenticated POST/DELETE `/nodes` return 404. Patched tar 8.0.2 and 8.1.5 fail Node-RED's registry extraction API compatibility check. This is a risk exception, not a package fix.
-- [x] Reassessed the raw deployment `npm audit --omit=dev` report (2026-12-09): still 18 entries (8 high, 10 moderate); Node-RED 5.0.10 remains the latest release and tar 7.5.24 the latest 7.x release, with the HIGH paths rooted in the disabled registry/npm installation path. Keep route restrictions and regression tests; re-review before 2027-03-08 or if any module-install route is enabled.
+- [x] Upgrade Node-RED Registry's direct tar dependency to 8.1.5. The local arm64 no-cache build, authenticated Docker smoke, and offline Trivy 0.77.0 HIGH/CRITICAL gate pass without npm exceptions. The build patches Registry 5.0.10's two eager npm lookups and removes npm CLI plus its bundled dependencies from the production image; smoke verifies Node-RED starts and POST/DELETE `/nodes` return 404. Hosted CI is still required.
+- [x] Reassessed deployment audit evidence (2026-12-09): `npm audit` on the build lockfile still reports 16 entries (2 high, 14 moderate) because it includes npm CLI 12.2.3 used by `npm ci`. That CLI and its bundled dependency tree are removed from the shipped image. Trivy's full scan finds no Node.js package vulnerabilities and no unwaived HIGH/CRITICAL findings; Debian has 43 MEDIUM and 22 LOW package records.
+- [x] Validate the current working tree locally (2026-12-09): `npm ci`, 59 unit tests, requirement/editor/package checks, both explicit NFR benchmarks, no-cache arm64 Docker build, authenticated container smoke, and offline Trivy scan all pass. This does not replace the required hosted matrix and Docker CI.
 - [x] Historical Debian-based image scan with Trivy 0.77.0: package updates removed six fixable HIGH OS findings (OS HIGH 22 to 16, MEDIUM 115 to 110; library HIGH 66 to 65), but other findings remained. That image passed real Snowflake acceptance and was later replaced because the remaining scan findings blocked release.
 - [x] Resolve the former Debian runtime OS findings by promoting the locally validated Distroless runtime in the root Dockerfile. Offline Trivy 0.77.0 scans on arm64, amd64, and ppc64le report no unwaived HIGH/CRITICAL findings.
 - [x] Validate Docker gates locally: no-cache build, credential-free offline container smoke, and digest-pinned offline Trivy scan with exact package/version exceptions. The smoke and scan pass on arm64, amd64, and ppc64le; hosted Docker build, smoke, and scan passed in run 48111775185.
@@ -107,7 +116,7 @@ integration later passed in run 48150896217.
 - [x] Hosted Snowflake integration on commit `5d60c6d` (2026-12-08, run 48150896217): the suite passed on a disposable self-hosted Linux ARM64 runner using the locally approved egress. Optional Snowpipe/account-format cases were skipped because `SNOWFLAKE_TEST_PIPE` and `SNOWFLAKE_TEST_ACCOUNT_ALT` are not configured. The one-shot runner deregistered and `SNOWFLAKE_INTEGRATION_ENABLED` is now `false` to prevent future jobs queuing without a runner.
 - [x] Push the approved release-hardening commit and run hosted CI (commit `5d60c6d`, run 48150896217; matrix, Docker, and Snowflake integration passed).
 - [x] Patch Node-RED's vulnerable peer `ws@7.5.13` to `7.5.14` in the root test lock, matching the Docker runtime; preserve MQTT's compatible `ws@8.x`. The palette's own production dependency audit remains at zero findings.
-- [ ] Follow up on the 56 open Dependabot alert records after the `ws` fix (2026-12-09): 44 HIGH `tar` records repeated across both lockfiles and 12 MODERATE `glob`, `minimatch`, and `tar` records. Dependabot reports no compatible security update for Node-RED 5.0.10's pinned npm dependency chain; retain installer restrictions and re-review before 2027-03-08.
+- [ ] Recheck Dependabot after the Registry tar 8.1.5 update; the last observed inventory was 56 records (44 HIGH `tar`, 12 MODERATE `glob`, `minimatch`, and `tar`) before the update. These lockfile alerts include npm CLI dependencies excluded from the runtime image. Keep the module installer disabled and re-review before 2027-03-08.
 
 ## Publishing
 

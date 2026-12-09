@@ -62,6 +62,9 @@
       "mqtt": {
         "ws": "^8.18.3"
       }
+    },
+    "@node-red/registry": {
+      "tar": "8.1.5"
     }
   },
   "node-red": {

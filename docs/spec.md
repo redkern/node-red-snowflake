@@ -9,8 +9,9 @@ and new flows. Workload Identity is experimental, unverified live, and outside
 the 1.0 supported scope. Production legacy-flow migration is also outside this
 target and its production comparison is deferred until staging access and the
 legacy flow are available; no production migration compatibility is claimed.
-The local Distroless image scan has no unwaived HIGH/CRITICAL findings under
-the scoped tar exception. Hosted CI,
+The local Distroless image scan has no unwaived HIGH/CRITICAL findings and no
+Node.js package findings. The build-time npm CLI dependency is removed from the
+runtime image. Hosted CI,
 including the Snowflake integration suite on a disposable self-hosted ARM64
 runner, passed for commit `5d60c6d` (run 48150896217). The workflow uses that
 runner only on pushes to `main`; the enablement variable is false until another
@@ -22,7 +23,7 @@ details.
 |---|---|---|
 | SNF-ARCH-1 | Partial | Three node types are registered; palette currently ships in alpha. |
 | SNF-ARCH-2 | Implemented | Config-owned pool, startup probe and acquire queue timeout are implemented; live config close cancels a running query and drains/disconnects the pool, and forced close destroys an unreleased connection (2026-12-08). |
-| SNF-ARCH-3 | Partial | `snowflake-sdk` 3.4.1 and kit 1.5.0 are pinned; live key-pair/query/PUT/COPY/Snowpipe and already-registered second-key login pass (2026-12-08). Docker smoke, credentialed acceptance of the Distroless runtime and the real 90-minute same-session idle test pass; the local scan gate passes with the scoped tar exception, but raw npm advisories remain. |
+| SNF-ARCH-3 | Partial | `snowflake-sdk` 3.4.1 and kit 1.5.0 are pinned; live key-pair/query/PUT/COPY/Snowpipe and already-registered second-key login pass (2026-12-08). Docker smoke, credentialed acceptance of the Distroless runtime and the real 90-minute same-session idle test pass. The local image has no Node.js package findings or unwaived HIGH/CRITICAL findings; npm CLI is omitted because module installation is unsupported. Hosted CI for this change remains outstanding. |
 | SNF-ARCH-4 | Implemented | Query/load concurrency follows pool max and startup readiness is timeout-bounded; separate-pool guidance is in README. |
 | SNF-ARCH-5 | Implemented | `POST /redkern/snowflake/test` is registered with `redkern.snowflake.write` permission and JSON-only kit handling. |
 | SNF-ARCH-6 | Partial | Global WARN logger, no file logger, OCSP enabled; driver-level customization is not exposed. |
@@ -83,7 +84,7 @@ details.
 | SNF-OPS-1 | Partial | Engine/peer ranges are defined; Node 22/24 full release gates, clean packed-tarball runtime/editor smokes, and hosted CI run 48150896217 (including Snowflake integration) pass. Optional Snowpipe/account-format cases remain unconfigured. |
 | SNF-OPS-2 | Implemented | Package checks, requirement traceability, editor validation, and en-US Node-RED message/help catalogs are included in release gates. |
 | SNF-OPS-3 | Partial | Mocked unit tests and the live spike suite exist; hosted Snowflake integration passed in run 48150896217 on the disposable self-hosted runner. Optional Snowpipe/account-format cases remain unconfigured. |
-| SNF-OPS-4 | Partial | Live Snowflake key-pair spike, Distroless deployment acceptance, hosted integration and the 90-minute same-session idle soak pass; the local scan gate passes with a time-limited tar exception. Raw npm advisories remain. EKS/WIF is outside the current acceptance target, not passed. |
+| SNF-OPS-4 | Partial | Live Snowflake key-pair spike, Distroless deployment acceptance, hosted integration and the 90-minute same-session idle soak pass; the latest local image scan has no unwaived HIGH/CRITICAL or Node.js package findings. Hosted CI for the latest image changes remains outstanding. EKS/WIF is outside the current acceptance target, not passed. |
 | SNF-NFR-1 | Implemented | `npm run test:performance` measures actual `k.onInput` dispatch, acquire/retry/query stream/type conversion, query tag/parameters, and `msg.payload`/metadata construction with a mock driver; latest full-gate p99 Node 22.23.3 0.689 ms, Node 24.21.0 0.746 ms against the 5 ms limit. Blocking CI and `prepublishOnly` run it on both majors. |
 | SNF-NFR-2 | Implemented | Pinned `snowflake-sdk` 3.4.1 `Result` → `Chunk.getRows()` JSON parsing → `RowStream.externalizeRow()` benchmark. Limits: 2.5× hard cap; regression cap is 10% over per-profile Node 22 baseline (Latin 2.215×, Cyrillic 2.242×); heap after releasing `msg.payload` must return within 5% of pre-query baseline. Latest Node 22.23.3/24.21.0 runs measured Latin 2.206×/2.205× and Cyrillic 2.242×/2.242×; residual heap was 2.16%/1.76%, respectively (alpha.1, SDK 3.4.0). Re-run on SDK 3.4.1, Node 22.23.4: Latin 2.206×, Cyrillic 2.242×, residual 2.15%/0.36%. Blocking CI and `prepublishOnly` run both profiles. |
 
