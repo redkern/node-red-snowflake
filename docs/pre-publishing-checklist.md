@@ -43,15 +43,15 @@ npm; the package settings page is unavailable before the first publish.
 6. Enter:
    - Organization: `redkern`
    - Repository: `node-red-snowflake`
-   - Workflow filename: `publish.yml`
-   - Environment: leave empty (the stable `publish.yml` job does not target a GitHub environment)
+   - Workflow filename: `release.yml`
+   - Environment: `npm`
 7. Click **Add trusted publisher**
 
 #### Equivalent CLI (npm 11.15.0+):
 
 ```bash
 npm trust github @redkern/node-red-snowflake \
-  --file publish.yml \
+  --file release.yml \
   --repo redkern/node-red-snowflake \
   --allow-publish
 ```
@@ -162,7 +162,7 @@ gh release create v1.0.0 \
 
 ### 4. Publish Workflow Runs
 
-The GitHub Actions `publish.yml` workflow will:
+The GitHub Actions `release.yml` workflow will:
 
 1. Wait for the release to be published
 2. Checkout the tag
@@ -268,7 +268,7 @@ not install the placeholder through `@next`.
 
 1. Review the workflow and confirm the npm `NPM_BOOTSTRAP_TOKEN` secret is present (inspect its name only, never its value).
 2. Run `.github/workflows/npm-bootstrap.yml` with confirmation `PUBLISH_BOOTSTRAP`.
-3. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `publish.yml`, GitHub environment `npm`, and allow direct `npm publish`.
+3. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `release.yml`, GitHub environment `npm`, and allow direct `npm publish`.
 4. Publish the approved stable version only after release gates pass; verify npm provenance confirms the OIDC publisher and that `latest` points to `1.0.0`.
 5. Delete the `NPM_BOOTSTRAP_TOKEN` GitHub environment secret and revoke its npm token after OIDC is proven.
 
