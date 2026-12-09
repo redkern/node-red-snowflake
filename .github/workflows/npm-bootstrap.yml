@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: Type PUBLISH_BOOTSTRAP to publish the temporary 0.0.0-stage package
+        description: Type PUBLISH_BOOTSTRAP to publish the temporary 0.0.1-bootstrap package
         required: true
         type: string
 
@@ -28,7 +28,7 @@ jobs:
           cat > bootstrap-package/package.json <<'EOF'
           {
             "name": "@redkern/node-red-snowflake",
-            "version": "0.0.0-stage",
+            "version": "0.0.1-bootstrap",
             "description": "Temporary package placeholder for npm Trusted Publishing setup",
             "license": "Apache-2.0",
             "repository": {
@@ -47,5 +47,5 @@ jobs:
         run: npm publish ./bootstrap-package --access public --tag next
       - name: Verify placeholder version and dist-tag
         run: |
-          test "$(npm view @redkern/node-red-snowflake@0.0.0-stage version)" = "0.0.0-stage"
-          test "$(npm view @redkern/node-red-snowflake dist-tags.next)" = "0.0.0-stage"
+          test "$(npm view @redkern/node-red-snowflake@0.0.1-bootstrap version)" = "0.0.1-bootstrap"
+          test "$(npm view @redkern/node-red-snowflake dist-tags.next)" = "0.0.1-bootstrap"

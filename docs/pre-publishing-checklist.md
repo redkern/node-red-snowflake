@@ -260,12 +260,12 @@ npm pack @redkern/node-red-snowflake@X.Y.Z --dry-run
 ## One-Time Bootstrap
 
 The package must exist on npm before its Trusted Publisher can be configured.
-The guarded GitHub Actions workflow publishes only a temporary `0.0.0-stage`
+The guarded GitHub Actions workflow publishes only a temporary `0.0.1-bootstrap`
 placeholder to `next`; it does not publish the palette or change its version.
 
 1. Review the workflow and confirm the npm `NPM_BOOTSTRAP_TOKEN` secret is present (inspect its name only, never its value).
 2. Run `.github/workflows/npm-bootstrap.yml` with confirmation `PUBLISH_BOOTSTRAP`.
-3. Verify `0.0.0-stage` exists on npm under the `next` dist-tag, not `latest`.
+3. Verify `0.0.1-bootstrap` exists on npm under the `next` dist-tag, not `latest`.
 4. Configure npm Trusted Publisher for `redkern/node-red-snowflake`, workflow `publish.yml`, with no GitHub environment.
 5. Delete the `NPM_BOOTSTRAP_TOKEN` GitHub environment secret and revoke its npm token.
 6. Publish the approved stable version only after release gates pass; verify npm provenance confirms the OIDC publisher.
