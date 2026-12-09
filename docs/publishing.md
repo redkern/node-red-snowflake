@@ -1,6 +1,6 @@
 # Publishing
 
-Releases are published from GitHub Actions (`.github/workflows/publish.yml`) with npm trusted publishing (OIDC) and provenance. No npm token is stored in the repository.
+Releases are published from GitHub Actions (`.github/workflows/publish.yml`) with npm trusted publishing (OIDC) and provenance. The publish step explicitly unsets `NODE_AUTH_TOKEN` to prevent token fallback; the bootstrap token is not used for stable publishing.
 
 ## First publish and trusted publishing setup
 

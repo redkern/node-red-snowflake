@@ -37,10 +37,10 @@ jobs:
           RELEASE_TAG="${{ inputs.release_tag || github.ref_name }}"
           test "${RELEASE_TAG#v}" = "$PACKAGE_VERSION"
       - run: npm run check:release
-      - name: Publish (prerelease versions go to the next dist-tag)
+      - name: Publish through OIDC (prerelease versions go to the next dist-tag)
         run: |
           PACKAGE_VERSION="$(node -p "require('./package.json').version")"
           case "$PACKAGE_VERSION" in
-            *-*) npm publish --provenance --access public --tag next ;;
-            *) npm publish --provenance --access public ;;
+            *-*) env -u NODE_AUTH_TOKEN npm publish --provenance --access public --tag next ;;
+            *) env -u NODE_AUTH_TOKEN npm publish --provenance --access public ;;
           esac
