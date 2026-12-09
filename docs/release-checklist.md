@@ -12,6 +12,12 @@ self-hosted ARM64 runner with approved local egress. The one-shot runner
 deregistered after the job; integration is disabled until another runner is
 online. Local credentialed acceptance of the new Distroless runtime passed on
 2026-12-08.
+The latest hosted Docker scan (run 48262311623 on `91574b2`) found
+`CVE-2026-136270` in Distroless `libc6` `2.36-9+deb12u14`. The current
+Dockerfile fix overlays Debian's patched `libc6` `2.36-9+deb12u15` and
+`libssl3` into the runtime. Local no-cache builds, runtime smoke tests, and
+Trivy 0.77.0 scans pass on arm64, amd64, and ppc64le; hosted validation is
+still pending.
 See [docker-deployment.md](docker-deployment.md).
 
 ## Repository gates
@@ -21,6 +27,7 @@ See [docker-deployment.md](docker-deployment.md).
 - [x] Hosted CI on release-readiness commit `73f456e` (2026-12-09, run 48258484354): Node 22/24 × Node-RED 4.1/5, both NFR benchmarks, and Docker build/smoke/Trivy passed. Snowflake integration was skipped because its enablement variable is false and no ephemeral runner is online.
 - [x] Hosted CI on dependency-fix commit `e00ebd0` (2026-12-09, run 48259635341): full Node/Node-RED matrix, both NFR benchmarks, and Docker build/smoke/Trivy passed; credentialed integration remained intentionally skipped.
 - [x] Upgrade checkout, setup-node, and upload-artifact actions to v7 (Node.js 24 runtime); combined matrix, NFR, and Docker CI passed in run 48261910182.
+- [ ] Re-run hosted Docker build, smoke, and Trivy after the patched libc6 overlay; local arm64, amd64, and ppc64le checks pass, but the latest hosted run 48262311623 failed on the previous libc6 package.
 - [x] Local checks with Kit 1.5.0 and Snowflake SDK 3.4.1 on Node 26 (2026-12-07): 58 tests passed, live tests skipped; mock query p99 0.268 ms and memory benchmarks passed. This does not replace Node 22/24 CI or live Snowflake tests.
 - [x] Local release checks after live fixes (2026-12-08) on Node 22.23.5 and 24.23.0: 59 default-suite checks passed on each (15 environment/benchmark skips), plus both explicit NFR benchmarks; editor, requirement IDs and package checks passed. Mock query p99 was 0.293/0.562 ms; Latin/Cyrillic heap ratios were 2.206x/2.242x, below 2.5x, with retained heap below 5%.
 - [x] Expanded-suite release checks (2026-12-08) on Node 22.23.5 and 24.23.0: 59 passed, 0 failed, 18 environment/benchmark skips on each; explicit memory/performance benchmarks and editor/requirement/package checks passed. Node 22 additionally passed the idle-timeout regression in the full gate; Node 24 passed it in all 20 targeted runtime tests.
