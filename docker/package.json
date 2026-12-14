@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@redkern/node-red-prometheus": "1.0.1",
+    "@redkern/node-red-prometheus": "1.1.1",
     "@redkern/node-red-snowflake": "file:..",
     "node-red": "5.0.10"
   },
