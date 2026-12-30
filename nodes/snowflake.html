@@ -186,11 +186,12 @@
                     testConfig[field] = $('#node-config-input-' + field).val();
                 });
                 testConfig.workloadIdentityAwsUseOutboundToken = $('#node-config-input-workloadIdentityAwsUseOutboundToken').prop('checked');
-                var privateKey = $('#node-config-input-privateKey').val();
-                var passphrase = $('#node-config-input-passphrase').val();
+                var privateKey = $('#node-config-input-privateKey').val() || '';
+                var passphrase = $('#node-config-input-passphrase').val() || '';
                 var missingInput = '';
                 if (testConfig.authMethod === 'keypair') {
-                    if (testConfig.keySource === 'credentials' && !privateKey.trim()) {
+                    if (testConfig.keySource === 'credentials' &&
+                        (!privateKey.trim() || privateKey.trim() === '__PWRD__')) {
                         missingInput = 'Private key is required for key-pair authentication.';
                     } else if (testConfig.keySource === 'file' && !testConfig.privateKeyPath.trim()) {
                         missingInput = 'Private key file path is required.';
@@ -198,6 +199,7 @@
                         missingInput = 'Private key environment variable is required.';
                     }
                 }
+                if (passphrase.trim() === '__PWRD__') passphrase = '';
                 if (missingInput) {
                     $('#node-config-snowflake-test-result').text(missingInput);
                     button.prop('disabled', false);

@@ -41,21 +41,23 @@ test('builds a connection test from unsaved editor settings and credentials', as
 });
 
 test('reports a missing private key instead of using a deployed credential', async () => {
-  await assert.rejects(createEditorTestConfig({
-    config: {
-      account: 'org-account',
-      username: 'service',
-      authMethod: 'keypair',
-      keySource: 'credentials',
-      sessionParameters: '{}',
-      workloadIdentityAwsUseOutboundToken: false
-    },
-    credentials: { privateKey: '', passphrase: '' }
-  }), {
-    status: 422,
-    code: 'SNOWFLAKE_KEY_MISSING',
-    message: 'Private key is required for key-pair authentication'
-  });
+  for (const privateKey of ['', '__PWRD__']) {
+    await assert.rejects(createEditorTestConfig({
+      config: {
+        account: 'org-account',
+        username: 'service',
+        authMethod: 'keypair',
+        keySource: 'credentials',
+        sessionParameters: '{}',
+        workloadIdentityAwsUseOutboundToken: false
+      },
+      credentials: { privateKey, passphrase: '' }
+    }), {
+      status: 422,
+      code: 'SNOWFLAKE_KEY_MISSING',
+      message: 'Private key is required for key-pair authentication'
+    });
+  }
 });
 
 test('uses the entered key and redacts it from test errors', async () => {
