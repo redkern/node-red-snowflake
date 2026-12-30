@@ -177,11 +177,31 @@
                 var button = $(this);
                 button.prop('disabled', true);
                 $('#node-config-snowflake-test-result').text('Testing...');
+                var testConfig = {};
+                [
+                    'account', 'username', 'authMethod', 'workloadIdentityProvider', 'keySource',
+                    'privateKeyPath', 'privateKeyEnv', 'role', 'warehouse', 'database', 'schema',
+                    'sessionParameters', 'loginTimeoutS'
+                ].forEach(function(field) {
+                    testConfig[field] = $('#node-config-input-' + field).val();
+                });
+                testConfig.workloadIdentityAwsUseOutboundToken = $('#node-config-input-workloadIdentityAwsUseOutboundToken').prop('checked');
                 $.ajax({
                     url: '/redkern/snowflake/test',
                     type: 'POST',
                     contentType: 'application/json',
-                    data: JSON.stringify({ configId: configId })
+                    data: JSON.stringify({
+                        configId: configId,
+                        config: testConfig,
+                        credentials: {
+                            privateKey: testConfig.authMethod === 'keypair' && testConfig.keySource === 'credentials'
+                                ? $('#node-config-input-privateKey').val()
+                                : '',
+                            passphrase: testConfig.authMethod === 'keypair'
+                                ? $('#node-config-input-passphrase').val()
+                                : ''
+                        }
+                    })
                 }).done(function(result) {
                     $('#node-config-snowflake-test-result').text(result.user + ' / ' + result.role + ' / ' + result.warehouse);
                     $('#node-config-snowflake-fingerprint').text(result.fingerprint || 'Workload Identity');

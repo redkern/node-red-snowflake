@@ -3,7 +3,7 @@
 const kit = require('@redkern/node-red-kit');
 const snowflake = require('snowflake-sdk');
 const { Metrics } = require('./lib/metrics');
-const { runConnectionTest } = require('./lib/connection-test');
+const { createEditorTestConfig, runConnectionTest } = require('./lib/connection-test');
 const registerConfig = require('./nodes/config');
 const registerQuery = require('./nodes/query');
 const registerLoad = require('./nodes/load');
@@ -67,6 +67,11 @@ module.exports = function register(RED) {
     permission: rk.names.permWrite,
     handler: async (request, response, entries) => {
       const configNode = entries.get(request.body?.configId);
+      if (Object.hasOwn(request.body || {}, 'config')) {
+        const testConfig = await createEditorTestConfig(configNode, request.body);
+        response.json(await runConnectionTest(snowflake, testConfig));
+        return;
+      }
       if (!configNode) throw new kit.PublicError(404, 'Snowflake config node was not found', { code: 'SNOWFLAKE_CONFIG_NOT_FOUND' });
       if (!configNode.connectionOptions) throw new kit.PublicError(409, 'Snowflake config is not ready', { code: 'SNOWFLAKE_CONFIG_NOT_READY' });
       response.json(await runConnectionTest(snowflake, configNode));
