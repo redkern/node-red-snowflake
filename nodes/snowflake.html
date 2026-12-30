@@ -180,18 +180,25 @@
                 var testConfig = {};
                 [
                     'account', 'username', 'authMethod', 'workloadIdentityProvider', 'keySource',
-                    'privateKeyPath', 'privateKeyEnv', 'role', 'warehouse', 'database', 'schema',
-                    'sessionParameters', 'loginTimeoutS'
+                    'privateKeyPath', 'privateKeyEnv', 'role', 'warehouse', 'database', 'schema', 'queryTag',
+                    'sessionParameters', 'statementTimeoutS', 'cancelGraceS', 'loginTimeoutS', 'loadTimeoutS',
+                    'loadPollIntervalMs', 'closeCancelMs', 'maxRows', 'retries', 'bigNumbersAs', 'chunkSize',
+                    'maxBatchRows', 'arrayBindingThreshold', 'tmpDir', 'loadFileRoots', 'loadMode', 'loadFormat',
+                    'fileFormat', 'onError', 'maxLoadBytes', 'max', 'min', 'acquireTimeoutMs', 'idleTimeoutMs',
+                    'evictionRunIntervalMs', 'startQueueTimeoutMs', 'closeDrainMs'
                 ].forEach(function(field) {
                     testConfig[field] = $('#node-config-input-' + field).val();
                 });
-                testConfig.workloadIdentityAwsUseOutboundToken = $('#node-config-input-workloadIdentityAwsUseOutboundToken').prop('checked');
+                [
+                    'workloadIdentityAwsUseOutboundToken', 'failOnTruncate', 'allowStageBinding', 'purge', 'waitForLoad'
+                ].forEach(function(field) {
+                    testConfig[field] = $('#node-config-input-' + field).prop('checked');
+                });
                 var privateKey = $('#node-config-input-privateKey').val() || '';
                 var passphrase = $('#node-config-input-passphrase').val() || '';
                 var missingInput = '';
                 if (testConfig.authMethod === 'keypair') {
-                    if (testConfig.keySource === 'credentials' &&
-                        (!privateKey.trim() || privateKey.trim() === '__PWRD__')) {
+                    if (testConfig.keySource === 'credentials' && !privateKey.trim()) {
                         missingInput = 'Private key is required for key-pair authentication.';
                     } else if (testConfig.keySource === 'file' && !testConfig.privateKeyPath.trim()) {
                         missingInput = 'Private key file path is required.';

@@ -67,7 +67,7 @@ module.exports = function register(RED) {
     permission: rk.names.permWrite,
     handler: async (request, response, entries) => {
       if (Object.hasOwn(request.body || {}, 'config')) {
-        const testConfig = await createEditorTestConfig(request.body);
+        const testConfig = await createEditorTestConfig(entries.get(request.body?.configId), request.body);
         response.json(await runConnectionTest(snowflake, testConfig));
         return;
       }
