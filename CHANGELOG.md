@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 ## 1.0.2 - 2026-12-30
 
 - Fix query results containing NULL values in NUMBER columns when normalizing Snowflake SDK output.
-- Make Test connection use unsaved editor settings and credentials.
+- Make Test connection use only unsaved editor settings and credentials, with clear errors when required key input is missing.
 
 ## 1.0.1 - 2026-12-09
 

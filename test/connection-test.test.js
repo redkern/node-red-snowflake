@@ -19,7 +19,7 @@ function makePrivateKey() {
 
 test('builds a connection test from unsaved editor settings and credentials', async () => {
   const privateKey = makePrivateKey();
-  const config = await createEditorTestConfig(undefined, {
+  const config = await createEditorTestConfig({
     config: {
       account: 'https://org-account.snowflakecomputing.com',
       username: 'editor-user',
@@ -40,51 +40,27 @@ test('builds a connection test from unsaved editor settings and credentials', as
   assert.deepEqual(config.settings.sessionParameters, { TIMEZONE: 'UTC' });
 });
 
-test('uses the deployed key when the editor credential field is unchanged and blank', async () => {
-  const privateKey = makePrivateKey();
-  const configNode = {
-    settings: {
-      account: 'old-account',
-      username: 'old-user',
-      authMethod: 'keypair',
-      keySource: 'credentials',
-      sessionParameters: {},
-      workloadIdentityAwsUseOutboundToken: false
-    },
-    connectionOptions: { privateKey }
-  };
-  const config = await createEditorTestConfig(configNode, {
+test('reports a missing private key instead of using a deployed credential', async () => {
+  await assert.rejects(createEditorTestConfig({
     config: {
-      account: 'new-account',
-      username: 'new-user',
+      account: 'org-account',
+      username: 'service',
       authMethod: 'keypair',
       keySource: 'credentials',
       sessionParameters: '{}',
       workloadIdentityAwsUseOutboundToken: false
     },
     credentials: { privateKey: '', passphrase: '' }
+  }), {
+    status: 422,
+    code: 'SNOWFLAKE_KEY_MISSING',
+    message: 'Private key is required for key-pair authentication'
   });
-
-  assert.equal(config.connectionOptions.account, 'new-account');
-  assert.equal(config.connectionOptions.username, 'new-user');
-  assert.equal(config.connectionOptions.privateKey, privateKey);
 });
 
-test('prefers a newly entered key over the deployed key and redacts it from test errors', async () => {
-  const deployedKey = makePrivateKey();
+test('uses the entered key and redacts it from test errors', async () => {
   const submittedKey = makePrivateKey();
-  const configNode = {
-    settings: {
-      account: 'org-account',
-      username: 'service',
-      authMethod: 'keypair',
-      keySource: 'credentials',
-      sessionParameters: {},
-      workloadIdentityAwsUseOutboundToken: false
-    },
-    connectionOptions: { privateKey: deployedKey }
-  };
-  const config = await createEditorTestConfig(configNode, {
+  const config = await createEditorTestConfig({
     config: {
       account: 'org-account',
       username: 'service',
@@ -95,7 +71,7 @@ test('prefers a newly entered key over the deployed key and redacts it from test
     },
     credentials: { privateKey: submittedKey, passphrase: '' }
   });
-  assert.notEqual(config.connectionOptions.privateKey, deployedKey);
+  assert.match(config.connectionOptions.privateKey, /BEGIN PRIVATE KEY/);
 
   const failing = {
     connect(callback) { callback(new Error(`driver echoed ${submittedKey}`)); },

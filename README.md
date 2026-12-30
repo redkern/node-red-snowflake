@@ -46,7 +46,7 @@ The config node also accepts session context, `sessionParameters` JSON, query ta
 `sessionParameters` is a JSON object of Snowflake session parameters, for example `{"TIMEZONE": "UTC", "WEEK_START": 1}`. The Snowflake Node.js SDK has no connection-level option for arbitrary session parameters, so the palette sends them with every query, PUT, COPY, and connection test statement. Names must be Snowflake parameter identifiers and values must be strings, numbers, or booleans. `MULTI_STATEMENT_COUNT`, `STATEMENT_TIMEOUT_IN_SECONDS`, and `QUERY_TAG` are owned by the palette and are rejected here; use the statement timeout and query tag settings instead.
 
 `loginTimeoutS` bounds the editor's Test connection login. Pool logins are bounded by the pool acquire timeout; the SDK login retry budget is `max(300, loginTimeoutS)` seconds because `snowflake-sdk` enforces a 300-second floor.
-Test connection uses the current editor form values, including unsaved edits. If an existing credential field is left blank, the deployed credential is reused; entering a new key tests that key without deploying it first.
+Test connection uses only the current editor form values, including unsaved edits. For key-pair authentication, enter the private key in the form to test it; the deployed key is never used as a fallback.
 
 ## Query node
 

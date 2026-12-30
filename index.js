@@ -66,12 +66,12 @@ module.exports = function register(RED) {
     path: '/test',
     permission: rk.names.permWrite,
     handler: async (request, response, entries) => {
-      const configNode = entries.get(request.body?.configId);
       if (Object.hasOwn(request.body || {}, 'config')) {
-        const testConfig = await createEditorTestConfig(configNode, request.body);
+        const testConfig = await createEditorTestConfig(request.body);
         response.json(await runConnectionTest(snowflake, testConfig));
         return;
       }
+      const configNode = entries.get(request.body?.configId);
       if (!configNode) throw new kit.PublicError(404, 'Snowflake config node was not found', { code: 'SNOWFLAKE_CONFIG_NOT_FOUND' });
       if (!configNode.connectionOptions) throw new kit.PublicError(409, 'Snowflake config is not ready', { code: 'SNOWFLAKE_CONFIG_NOT_READY' });
       response.json(await runConnectionTest(snowflake, configNode));

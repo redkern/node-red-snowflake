@@ -186,6 +186,23 @@
                     testConfig[field] = $('#node-config-input-' + field).val();
                 });
                 testConfig.workloadIdentityAwsUseOutboundToken = $('#node-config-input-workloadIdentityAwsUseOutboundToken').prop('checked');
+                var privateKey = $('#node-config-input-privateKey').val();
+                var passphrase = $('#node-config-input-passphrase').val();
+                var missingInput = '';
+                if (testConfig.authMethod === 'keypair') {
+                    if (testConfig.keySource === 'credentials' && !privateKey.trim()) {
+                        missingInput = 'Private key is required for key-pair authentication.';
+                    } else if (testConfig.keySource === 'file' && !testConfig.privateKeyPath.trim()) {
+                        missingInput = 'Private key file path is required.';
+                    } else if (testConfig.keySource === 'env' && !testConfig.privateKeyEnv.trim()) {
+                        missingInput = 'Private key environment variable is required.';
+                    }
+                }
+                if (missingInput) {
+                    $('#node-config-snowflake-test-result').text(missingInput);
+                    button.prop('disabled', false);
+                    return;
+                }
                 $.ajax({
                     url: '/redkern/snowflake/test',
                     type: 'POST',
@@ -194,19 +211,17 @@
                         configId: configId,
                         config: testConfig,
                         credentials: {
-                            privateKey: testConfig.authMethod === 'keypair' && testConfig.keySource === 'credentials'
-                                ? $('#node-config-input-privateKey').val()
-                                : '',
-                            passphrase: testConfig.authMethod === 'keypair'
-                                ? $('#node-config-input-passphrase').val()
-                                : ''
+                            privateKey: testConfig.authMethod === 'keypair' && testConfig.keySource === 'credentials' ? privateKey : '',
+                            passphrase: testConfig.authMethod === 'keypair' ? passphrase : ''
                         }
                     })
                 }).done(function(result) {
                     $('#node-config-snowflake-test-result').text(result.user + ' / ' + result.role + ' / ' + result.warehouse);
                     $('#node-config-snowflake-fingerprint').text(result.fingerprint || 'Workload Identity');
                 }).fail(function(xhr) {
-                    var message = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Connection test failed';
+                    var message = xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message);
+                    if (message && typeof message === 'object') message = message.message;
+                    if (!message) message = 'Connection test failed (HTTP ' + xhr.status + ').';
                     $('#node-config-snowflake-test-result').text(message);
                 }).always(function() { button.prop('disabled', false); });
             });
