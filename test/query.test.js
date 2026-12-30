@@ -181,6 +181,16 @@ test('normalizes NUMBER and DATE columns without changing numeric-looking VARCHA
   }]);
 });
 
+test('normalizes Snowflake NUMBER null sentinel to null', () => {
+  const columns = [
+    { getName: () => 'VALUE', isNumber: () => true, getScale: () => 0, getPrecision: () => 38 }
+  ];
+  const statement = { getColumns: () => columns };
+
+  assert.deepEqual(normalizeRows([{ VALUE: 'NULL' }], statement), [{ VALUE: null }]);
+  assert.deepEqual(normalizeRows([{ VALUE: 'NULL' }], statement, 'number'), [{ VALUE: null }]);
+});
+
 test('limits array binding to INSERT and configured row/value limits', () => {
   const defaults = { maxBatchRows: 2, arrayBindingThreshold: 4, allowStageBinding: false };
   assert.deepEqual(validateBinds([[1, 2], [3, 4]], 'INSERT INTO T VALUES (?, ?)', {}, defaults), [[1, 2], [3, 4]]);

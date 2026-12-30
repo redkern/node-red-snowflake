@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## 1.0.2 - 2026-12-30
+
+- Fix query results containing NULL values in NUMBER columns when normalizing Snowflake SDK output.
+
 ## 1.0.1 - 2026-12-09
 
 - Add importable query and load example flows and include them in the npm package.
