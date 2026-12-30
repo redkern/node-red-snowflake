@@ -48,7 +48,7 @@
     "prepublishOnly": "npm run check:release"
   },
   "dependencies": {
-    "@redkern/node-red-kit": "1.5.1",
+    "@redkern/node-red-kit": "1.7.0",
     "snowflake-sdk": "3.4.1"
   },
   "peerDependencies": {
